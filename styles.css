@@ -474,240 +474,89 @@ body {
 }
 
 /* ==========================================================================
-   3D Interactive Snow Globe
+   True 3D WebGL Snow Globe Stage
    ========================================================================== */
 .globe-stage-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
   position: relative;
-  padding-block: 0.75rem 0.5rem;
-  perspective: 1100px;
+  padding-block: 0.25rem 0.5rem;
 }
 
 .globe-aura {
   position: absolute;
-  top: 42%;
+  top: 40%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(440px, 88vw);
-  height: min(440px, 88vw);
+  width: min(460px, 90vw);
+  height: min(460px, 90vw);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(232, 198, 125, 0.22) 0%, rgba(158, 42, 43, 0.1) 42%, transparent 72%);
-  filter: blur(22px);
+  background: radial-gradient(circle, rgba(232, 198, 125, 0.2) 0%, rgba(158, 42, 43, 0.1) 42%, transparent 72%);
+  filter: blur(26px);
   pointer-events: none;
 }
 
-.globe-rig {
+.globe-webgl-stage {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  z-index: 2;
+  width: clamp(300px, 78vw, 470px);
+  height: clamp(330px, 84vw, 500px);
   cursor: grab;
   user-select: none;
   touch-action: none;
-  transform-style: preserve-3d;
-  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transition: transform 0.18s ease-out;
+  border-radius: 28px;
 }
 
-.globe-rig:active {
+.globe-webgl-stage:active {
   cursor: grabbing;
 }
 
-.globe-rig.is-shaking {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: globeShake 0.62s cubic-bezier(0.36, 0.07, 0.19, 0.97);
-  }
-}
-
-@keyframes globeShake {
-  0%, 100% { transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translate3d(0, 0, 0) rotate(0deg); }
-  15% { transform: translate3d(-12px, -4px, 0) rotate(-6deg); }
-  32% { transform: translate3d(11px, 3px, 0) rotate(5.5deg); }
-  50% { transform: translate3d(-9px, -2px, 0) rotate(-4deg); }
-  68% { transform: translate3d(7px, 2px, 0) rotate(3deg); }
-  84% { transform: translate3d(-4px, 0, 0) rotate(-1.5deg); }
-}
-
-.globe-sphere {
-  position: relative;
-  width: clamp(275px, 68vw, 376px);
-  height: clamp(275px, 68vw, 376px);
-  border-radius: 50%;
-  overflow: hidden;
-  box-shadow:
-    0 28px 65px rgba(0, 0, 0, 0.62),
-    inset 0 -18px 34px rgba(255, 240, 215, 0.16),
-    inset 0 14px 28px rgba(255, 255, 255, 0.24),
-    0 0 0 1px rgba(255, 245, 224, 0.24);
-  background: var(--globe-sky-top);
-  isolation: isolate;
-}
-
-.globe-sky {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 50% 24%, rgba(255, 232, 178, 0.24), transparent 52%),
-    linear-gradient(180deg, var(--globe-sky-top) 0%, var(--globe-sky-mid) 58%, var(--globe-sky-bot) 100%);
-}
-
-.globe-interior {
-  position: absolute;
-  inset: 0;
-  transform: translate3d(var(--parallax-x), var(--parallax-y), 0);
-  transition: transform 0.18s ease-out;
-}
-
-/* Twinkling interior stars */
-.globe-stars {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.g-star {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #fff4d1;
-  box-shadow: 0 0 8px 2px rgba(255, 234, 167, 0.7);
-  opacity: 0.75;
-  @media (prefers-reduced-motion: no-preference) {
-    animation: twinkle 3.2s ease-in-out infinite alternate;
-  }
-}
-
-.g-star.s1 { top: 18%; left: 26%; }
-.g-star.s2 { top: 14%; left: 62%; animation-delay: 0.7s; width: 3px; height: 3px; }
-.g-star.s3 { top: 28%; left: 76%; animation-delay: 1.3s; }
-.g-star.s4 { top: 32%; left: 18%; animation-delay: 1.9s; width: 3px; height: 3px; }
-.g-star.s5 { top: 11%; left: 46%; animation-delay: 0.4s; width: 5px; height: 5px; }
-.g-star.s6 { top: 24%; left: 84%; animation-delay: 2.2s; width: 3px; height: 3px; }
-
-@keyframes twinkle {
-  0% { opacity: 0.35; transform: scale(0.85); }
-  100% { opacity: 1; transform: scale(1.25); }
-}
-
-.globe-pines-back {
-  position: absolute;
-  bottom: 12%;
-  left: -4%;
-  width: 108%;
-  height: auto;
-  pointer-events: none;
-}
-
-.pine-far { fill: var(--pine-far); opacity: 0.85; }
-.pine-mid { fill: var(--pine-mid); opacity: 0.92; }
-
-/* Centerpiece inside Snow Globe */
-.globe-centerpiece {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding-bottom: 10%;
-}
-
-.default-scene {
-  width: 68%;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45));
-}
-
-.hero-tree-svg {
-  width: 100%;
-  height: auto;
-}
-
-.globe-centerpiece[data-has-photo="true"] .default-scene {
-  opacity: 0.25;
-  transform: scale(0.88) translateY(8%);
-  filter: blur(1px);
-}
-
-/* Photo Ornament suspended inside the crystal globe */
-.globe-photo-ornament {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -53%);
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 3;
-}
-
-.globe-photo-ornament[hidden] {
-  display: none;
-}
-
-.ornament-cap {
-  width: 24px;
-  height: 14px;
-  border-radius: 5px 5px 2px 2px;
-  background: linear-gradient(90deg, #8b6324, #f5d88d, #9b712f);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-  position: relative;
-  margin-bottom: -4px;
-  z-index: 2;
-}
-
-.ornament-cap::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid #f0cf80;
-}
-
-.ornament-ring {
-  width: clamp(148px, 34vw, 198px);
-  height: clamp(148px, 34vw, 198px);
-  border-radius: 50%;
-  padding: 6px;
-  background: linear-gradient(145deg, #f8df9f, #9c722e 48%, #f3d286 100%);
-  box-shadow:
-    0 16px 32px rgba(0, 0, 0, 0.55),
-    0 0 26px rgba(248, 223, 159, 0.28);
-}
-
-.globe-photo-img {
+.webgl-globe-canvas {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
   display: block;
-  background: #1a1a1a;
 }
 
-.ornament-caption {
-  margin-top: 0.5rem;
-  padding: 0.18rem 0.72rem;
+/* Quick Scene Switcher Bar below 3D Snow Globe */
+.quick-scene-bar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.scene-pill {
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
   border-radius: 999px;
-  background: rgba(12, 16, 20, 0.68);
-  border: 1px solid rgba(240, 207, 128, 0.4);
-  color: #fff3d6;
-  font-size: 0.76rem;
-  letter-spacing: 0.04em;
-  max-width: 210px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-subtle);
+  background: rgba(12, 16, 22, 0.65);
+  backdrop-filter: blur(10px);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-/* Photo filter modes */
+.scene-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-main);
+  transform: translateY(-1px);
+}
+
+.scene-pill.is-active {
+  border-color: var(--accent-gold);
+  background: linear-gradient(135deg, rgba(232, 198, 125, 0.22), rgba(158, 42, 43, 0.34));
+  color: var(--accent-gold-bright);
+  font-weight: 600;
+}
+
+/* Photo filter modes (for 3D Polaroid inside greeting card) */
 .photo-filter-warm {
   filter: sepia(0.18) saturate(1.18) contrast(1.04) brightness(1.03);
 }
@@ -718,143 +567,13 @@ body {
   filter: none;
 }
 
-/* Snowbank at bottom of globe */
-.globe-snowbank {
-  position: absolute;
-  bottom: -6%;
-  left: -10%;
-  width: 120%;
-  height: 26%;
-  border-radius: 50% 50% 0 0 / 70% 70% 0 0;
-  background: linear-gradient(180deg, #ffffff 0%, #e5eef5 52%, #bfd0df 100%);
-  box-shadow: 0 -6px 24px rgba(255, 255, 255, 0.35);
-}
-
-.globe-snow-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 4;
-}
-
-/* Realistic crystal dome specular glare */
-.globe-glass-glare {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-  background:
-    radial-gradient(ellipse 46% 24% at 32% 18%, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.06) 58%, transparent 72%),
-    radial-gradient(ellipse 14% 26% at 84% 58%, rgba(255, 240, 210, 0.2), transparent 72%),
-    radial-gradient(circle at 50% 50%, transparent 62%, rgba(8, 16, 28, 0.42) 100%);
-}
-
-.globe-glass-rim {
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  pointer-events: none;
-  z-index: 6;
-}
-
-/* Music Box Pedestal Base */
-.globe-base {
-  position: relative;
-  margin-top: -26px;
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: clamp(235px, 56vw, 304px);
-}
-
-.base-collar {
-  width: 82%;
-  height: 16px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #684819, #f3d286 28%, #fff1c2 50%, #c99c47 74%, #5e3f14 100%);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  position: relative;
-  z-index: 2;
-}
-
-.base-plinth {
-  width: 100%;
-  margin-top: -6px;
-  padding: 1.05rem 1.25rem 0.95rem;
-  border-radius: 18px 18px 26px 26px / 14px 14px 18px 18px;
-  background:
-    linear-gradient(90deg, #271312 0%, #522422 24%, #6a2e2b 48%, #481f1d 76%, #221010 100%);
-  border-top: 1px solid rgba(255, 224, 160, 0.35);
-  border-bottom: 4px solid #160a0a;
-  box-shadow:
-    0 22px 44px rgba(0, 0, 0, 0.65),
-    inset 0 -8px 16px rgba(0, 0, 0, 0.45);
-  display: grid;
-  place-items: center;
-}
-
-:root[data-theme="frost"] .base-plinth {
-  background: linear-gradient(90deg, #101c30 0%, #1d3456 26%, #284673 50%, #1a2e4c 78%, #0d1626 100%);
-  border-bottom-color: #070d17;
-}
-
-:root[data-theme="pine"] .base-plinth {
-  background: linear-gradient(90deg, #15211a 0%, #273e30 26%, #345240 50%, #23382b 78%, #101a14 100%);
-  border-bottom-color: #09100c;
-}
-
-.plaque {
-  width: 88%;
-  padding: 0.42rem 0.75rem;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #f3d893 0%, #c69641 48%, #e9c779 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 250, 232, 0.75),
-    0 3px 10px rgba(0, 0, 0, 0.45);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  color: #36220a;
-}
-
-.plaque-kicker {
-  font-family: var(--font-display);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  opacity: 0.85;
-}
-
-.plaque-name {
-  font-size: 0.92rem;
-  font-weight: 700;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.base-shadow {
-  width: 92%;
-  height: 18px;
-  margin-top: -6px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72), transparent 72%);
-  z-index: -1;
-}
-
 /* Globe action chips */
 .globe-controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.75rem;
-  margin-top: 1.35rem;
+  margin-top: 1rem;
 }
 
 .action-chip {
@@ -1623,7 +1342,65 @@ body {
   display: none;
 }
 
-/* Theme & Music Radio Grids */
+/* Scene, Theme & Music Radio Grids */
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+}
+
+.scene-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  min-height: 68px;
+  padding: 0.55rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(8, 12, 15, 0.44);
+  text-align: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.scene-option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.scene-option:has(input:checked) {
+  border-color: var(--accent-gold);
+  background: rgba(232, 198, 125, 0.16);
+  color: var(--accent-gold-bright);
+  font-weight: 600;
+}
+
+.scene-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent-gold-bright);
+  outline-offset: 2px;
+}
+
+.scene-icon {
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+
+.scene-name {
+  font-size: 0.84rem;
+}
+
+.scene-en {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
 .theme-grid,
 .music-grid {
   display: grid;

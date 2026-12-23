@@ -1,5 +1,6 @@
 import { ChristmasMusicBox, TRACK_META } from './music.js';
 import { SnowGlobeEngine, exportKeepsakePoster } from './globe.js';
+import { SCENE_META } from './scenes.js';
 
 const PRESET_MESSAGES = {
   warm: '愿这个冬夜的雪花落在你的窗前，把一年的疲惫都轻轻盖住。祝你圣诞快乐，岁岁常欢愉，万事皆胜意。',
@@ -15,6 +16,7 @@ const DEFAULT_STATE = {
   fontStyle: 'handwriting',
   caption: '2026 圣诞留念',
   photoFilter: 'warm',
+  scene: 'golden-tree',
   theme: 'velvet',
   music: 'silent-night',
   photo: '',
@@ -22,6 +24,12 @@ const DEFAULT_STATE = {
 
 let state = { ...DEFAULT_STATE };
 let currentMode = 'create'; // 'create' | 'view'
+
+// Track last synced 3D values to avoid redundant GPU texture rebuilds while typing message
+let last3DScene = '';
+let last3DTheme = '';
+let last3DPlaque = '';
+let last3DPhotoKey = '';
 
 const musicBox = new ChristmasMusicBox();
 let snowEngine = null;
@@ -45,12 +53,8 @@ const el = {
   panelGlobe: document.getElementById('panel-globe'),
   panelCard: document.getElementById('panel-card'),
 
-  globeRig: document.getElementById('globe-rig'),
-  globeCenterpiece: document.getElementById('globe-centerpiece'),
-  globePhotoOrnament: document.getElementById('globe-photo-ornament'),
-  globePhotoImg: document.getElementById('globe-photo-img'),
-  globePhotoCaption: document.getElementById('globe-photo-caption'),
-  globePlaqueText: document.getElementById('globe-plaque-text'),
+  globeStage: document.getElementById('globe-webgl-stage'),
+  quickSceneBar: document.getElementById('quick-scene-bar'),
   btnShakeGlobe: document.getElementById('btn-shake-globe'),
   btnGotoCard: document.getElementById('btn-goto-card'),
   btnGotoGlobe: document.getElementById('btn-goto-globe'),
@@ -111,6 +115,7 @@ function encodeStateToHash(cardState) {
     fs: cardState.fontStyle,
     c: cardState.caption,
     pf: cardState.photoFilter,
+    sc: cardState.scene,
     th: cardState.theme,
     mu: cardState.music,
     p: cardState.photo || '',
@@ -144,6 +149,7 @@ function decodeStateFromHash(hash) {
       fontStyle: data.fs === 'serif' ? 'serif' : 'handwriting',
       caption: String(data.c || DEFAULT_STATE.caption).slice(0, 24),
       photoFilter: ['warm', 'frost', 'none'].includes(data.pf) ? data.pf : 'warm',
+      scene: SCENE_META[data.sc] ? data.sc : 'golden-tree',
       theme: ['velvet', 'frost', 'pine'].includes(data.th) ? data.th : 'velvet',
       music: TRACK_META[data.mu] ? data.mu : 'silent-night',
       photo: typeof data.p === 'string' && data.p.startsWith('data:image/') ? data.p : '',
@@ -175,13 +181,11 @@ function compressPhotoFile(file) {
         canvas.height = size;
         const ctx = canvas.getContext('2d');
 
-        // Center square crop
         const side = Math.min(img.width, img.height);
         const sx = (img.width - side) / 2;
         const sy = (img.height - side) / 2;
         ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
 
-        // Adaptive quality to keep shareable URL compact (< ~12 KB)
         let dataUrl = canvas.toDataURL('image/jpeg', 0.72);
         if (dataUrl.length > 14000) {
           dataUrl = canvas.toDataURL('image/jpeg', 0.56);
@@ -195,7 +199,7 @@ function compressPhotoFile(file) {
 }
 
 /* ==========================================================================
-   UI Sync & Rendering
+   UI Sync & 3D Rendering
    ========================================================================== */
 function syncFormFromState() {
   el.inputTo.value = state.to;
@@ -205,6 +209,7 @@ function syncFormFromState() {
 
   setRadioValue('fontStyle', state.fontStyle);
   setRadioValue('photoFilter', state.photoFilter);
+  setRadioValue('scene', state.scene);
   setRadioValue('theme', state.theme);
   setRadioValue('music', state.music);
 }
@@ -212,6 +217,12 @@ function syncFormFromState() {
 function setRadioValue(name, value) {
   const input = el.editorForm.querySelector(`input[name="${name}"][value="${value}"]`);
   if (input) input.checked = true;
+}
+
+function syncQuickScenePills() {
+  for (const pill of el.quickSceneBar.querySelectorAll('.scene-pill')) {
+    pill.classList.toggle('is-active', pill.dataset.scene === state.scene);
+  }
 }
 
 function renderAll() {
@@ -222,15 +233,33 @@ function renderAll() {
   const safeMsg = state.message.trim() || '祝你圣诞快乐，平安喜乐！';
   const safeCaption = state.caption.trim() || '2026 圣诞留念';
 
-  // Snow Globe Plaque & Photo Ornament
-  el.globePlaqueText.textContent = `To ${safeTo}`;
-  el.globePhotoCaption.textContent = safeCaption;
-  el.cardPhotoCaption.textContent = safeCaption;
+  // Sync 3D WebGL Snow Globe selectively when relevant properties change
+  if (snowEngine) {
+    if (last3DScene !== state.scene) {
+      last3DScene = state.scene;
+      snowEngine.setScene(state.scene);
+    }
+    if (last3DTheme !== state.theme) {
+      last3DTheme = state.theme;
+      snowEngine.setTheme(state.theme);
+    }
+    if (last3DPlaque !== safeTo) {
+      last3DPlaque = safeTo;
+      snowEngine.setPlaqueName(safeTo);
+    }
+    const photoKey = `${state.photoFilter}|${state.photo}`;
+    if (last3DPhotoKey !== photoKey) {
+      last3DPhotoKey = photoKey;
+      snowEngine.setPhoto(state.photo, state.photoFilter);
+    }
+  }
 
+  syncQuickScenePills();
+
+  // Polaroid photo inside 3D greeting card
+  el.cardPhotoCaption.textContent = safeCaption;
   const filterClass = `photo-filter-${state.photoFilter}`;
   const hasPhoto = Boolean(state.photo);
-  el.globeCenterpiece.dataset.hasPhoto = String(hasPhoto);
-  el.globePhotoOrnament.hidden = !hasPhoto;
   el.cardPolaroidSlot.dataset.hasPhoto = String(hasPhoto);
   el.cardPhotoImg.hidden = !hasPhoto;
   el.cardPhotoPlaceholder.hidden = hasPhoto;
@@ -239,9 +268,7 @@ function renderAll() {
   el.uploadTitle.textContent = hasPhoto ? '点击更换照片' : '点击上传合照或风景照';
 
   if (hasPhoto) {
-    el.globePhotoImg.src = state.photo;
     el.cardPhotoImg.src = state.photo;
-    el.globePhotoImg.className = `globe-photo-img ${filterClass}`;
     el.cardPhotoImg.className = filterClass;
   }
 
@@ -282,6 +309,7 @@ function setMode(mode, { showArrival = false } = {}) {
   el.workspace.dataset.mode = mode;
   el.recipientCtaBar.hidden = mode !== 'view';
   el.btnSwitchMode.hidden = mode !== 'view';
+  el.quickSceneBar.hidden = mode === 'view';
   el.arrivalOverlay.hidden = !(mode === 'view' && showArrival);
 
   if (mode === 'view') {
@@ -418,16 +446,16 @@ function openShareModal() {
   const shareUrl = buildShareUrl(state);
   const safeFrom = state.from.trim() || '你的好朋友';
   const safeTo = state.to.trim() || '亲爱的你';
+  const sceneName = (SCENE_META[state.scene] || SCENE_META['golden-tree']).name;
 
-  // Also update address bar hash cleanly without reload
   try {
     window.history.replaceState(null, '', encodeStateToHash(state));
   } catch {
-    // Ignore history error on file://
+    // ignore on file://
   }
 
-  el.sharePreviewTitle.textContent = `🎄 ${safeFrom} 寄来了一枚圣诞水晶球`;
-  el.sharePreviewSnippet.textContent = `致 ${safeTo} · 摇一摇看飘雪，拆信听圣诞八音盒`;
+  el.sharePreviewTitle.textContent = `🎄 ${safeFrom} 寄来了一枚「${sceneName}」水晶球`;
+  el.sharePreviewSnippet.textContent = `致 ${safeTo} · 360° 观赏粒子雪景，拆信听圣诞八音盒`;
   el.shareUrlInput.value = shareUrl;
   el.sharePhotoNote.hidden = !state.photo;
   el.btnNativeShare.hidden = !navigator.share;
@@ -458,10 +486,21 @@ function bindEvents() {
   el.btnGotoCard.addEventListener('click', () => switchStageTab('card'));
   el.btnGotoGlobe.addEventListener('click', () => switchStageTab('globe'));
 
+  // Quick Scene Pills under 3D Snow Globe
+  el.quickSceneBar.addEventListener('click', (e) => {
+    const pill = e.target.closest('.scene-pill');
+    if (!pill || !SCENE_META[pill.dataset.scene]) return;
+    state.scene = pill.dataset.scene;
+    setRadioValue('scene', state.scene);
+    renderAll();
+    snowEngine?.shake();
+    showToast(`✨ 已切换场景：${SCENE_META[state.scene].name}`);
+  });
+
   // Snow Globe Shake
   el.btnShakeGlobe.addEventListener('click', () => {
     snowEngine?.shake();
-    showToast('❄️ 唤起了一场冬夜初雪');
+    showToast('❄️ 唤起了一场晶莹初雪');
   });
 
   // 3D Card Fold / Unfold toggle
@@ -510,6 +549,10 @@ function bindEvents() {
     } else if (target.name === 'photoFilter') {
       state.photoFilter = target.value;
       renderAll();
+    } else if (target.name === 'scene') {
+      state.scene = target.value;
+      renderAll();
+      snowEngine?.shake();
     } else if (target.name === 'theme') {
       state.theme = target.value;
       renderAll();
@@ -546,7 +589,7 @@ function bindEvents() {
       state.photo = dataUrl;
       renderAll();
       snowEngine?.shake();
-      showToast('📷 照片已装入水晶球与拍立得相框');
+      showToast('📷 照片已装入 3D 水晶球挂件与拍立得相框');
     } catch {
       showToast('图片处理失败，请换一张试试');
     }
@@ -577,7 +620,7 @@ function bindEvents() {
   el.btnClearPhoto.addEventListener('click', () => {
     state.photo = '';
     renderAll();
-    showToast('已移除照片，恢复圣诞树雪景');
+    showToast('已移除照片，恢复完整粒子雪景');
   });
 
   // Form Submission -> Validate & Open Share Dialog
@@ -621,7 +664,7 @@ function bindEvents() {
     try {
       await navigator.share({
         title: `🎄 ${state.from || '朋友'} 寄来了一枚圣诞水晶球`,
-        text: `致 ${state.to || '亲爱的你'}：摇一摇看飘雪，拆开听圣诞八音盒！`,
+        text: `致 ${state.to || '亲爱的你'}：360° 观赏粒子雪景，拆开听圣诞八音盒！`,
         url: el.shareUrlInput.value,
       });
     } catch {
@@ -631,8 +674,8 @@ function bindEvents() {
 
   // Poster Export Buttons
   const triggerExport = async () => {
-    showToast('🎨 正在生成高清圣诞纪念图...');
-    await exportKeepsakePoster(state);
+    showToast('🎨 正在捕获 3D 水晶球并生成高清纪念图...');
+    await exportKeepsakePoster(state, snowEngine);
     showToast('✅ 纪念海报已保存！可直接发朋友圈或小红书');
   };
   el.btnExportPoster.addEventListener('click', triggerExport);
@@ -643,8 +686,10 @@ function bindEvents() {
   const enterMakeSame = () => {
     const preservedTheme = state.theme;
     const preservedMusic = state.music;
+    const preservedScene = state.scene;
     state = {
       ...DEFAULT_STATE,
+      scene: preservedScene,
       theme: preservedTheme,
       music: preservedMusic,
       to: '',
@@ -674,6 +719,7 @@ function bindEvents() {
     const originalReceiver = state.to;
     state = {
       ...DEFAULT_STATE,
+      scene: state.scene,
       theme: state.theme,
       music: state.music,
       to: originalSender || '',
@@ -727,8 +773,7 @@ function bindEvents() {
 function init() {
   snowEngine = new SnowGlobeEngine({
     ambientCanvas: document.getElementById('ambient-snow'),
-    globeCanvas: document.getElementById('globe-snow-canvas'),
-    globeRig: el.globeRig,
+    globeContainer: el.globeStage,
   });
 
   setupCopyCommands();
