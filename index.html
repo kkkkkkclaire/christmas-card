@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="velvet">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>冬夜水晶球 · 3D 圣诞立体贺卡</title>
+  <meta name="description" content="把祝福写进3D下雪水晶球与烫金立体贺卡里，伴随圣诞八音盒旋律，一键分享给想念的人，Ta也能立刻做同款。">
+  <meta property="og:title" content="🎄 你收到了一枚冬夜圣诞水晶球贺卡">
+  <meta property="og:description" content="摇一摇看飘雪，拆开烫金信笺读祝福，听一曲圣诞八音盒。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Ambient winter backdrop canvas -->
+  <canvas id="ambient-snow" class="ambient-snow" aria-hidden="true"></canvas>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <!-- Top Navigation / Controls -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-emblem" aria-hidden="true">✦</span>
+      <div class="brand-text">
+        <span class="brand-title">NOËL ATELIER</span>
+        <span class="brand-sub">冬夜水晶球立体贺卡</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions" role="toolbar" aria-label="贺卡控制栏">
+      <button type="button" id="btn-music" class="pill-btn" aria-pressed="false" aria-label="播放或暂停圣诞背景音乐">
+        <span class="music-bars" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="btn-label" id="music-btn-label">播放圣诞音乐</span>
+      </button>
+
+      <button type="button" id="btn-pause-motion" class="pill-btn pill-btn-ghost" aria-label="暂停飘雪动画">
+        <span aria-hidden="true">❄</span>
+        <span class="btn-label" id="motion-btn-label">暂停飘雪</span>
+      </button>
+
+      <button type="button" id="btn-switch-mode" class="pill-btn pill-btn-gold" hidden>
+        <span aria-hidden="true">✦</span>
+        <span class="btn-label">制作同款</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Recipient Arrival Curtain (shown when opening a shared card link or previewing) -->
+  <section id="arrival-overlay" class="arrival-overlay" hidden aria-labelledby="arrival-heading">
+    <div class="arrival-card">
+      <div class="wax-seal-hero" aria-hidden="true">
+        <span class="wax-seal-inner">25</span>
+      </div>
+      <p class="arrival-kicker">A CHRISTMAS KEEPSAKE FOR YOU</p>
+      <h1 id="arrival-heading" class="arrival-heading">
+        <span id="arrival-from">朋友</span> 寄来了一枚圣诞水晶球
+      </h1>
+      <p class="arrival-sub">
+        致 <strong id="arrival-to">亲爱的你</strong> · 轻触拆封，伴随八音盒旋律与初雪打开这份心意
+      </p>
+      <button type="button" id="btn-open-gift" class="primary-cta">
+        <span class="cta-sparkle" aria-hidden="true">✦</span>
+        轻触开启水晶球与贺卡
+      </button>
+      <p class="arrival-hint">开启后会自动播放轻柔圣诞八音盒，可随时静音</p>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="workspace" id="main-workspace" data-mode="create">
+    <!-- Left / Primary Interactive 3D Stage -->
+    <section class="stage-section" aria-label="3D圣诞水晶球与立体贺卡展示区">
+      <!-- View Toggle (Snow Globe / 3D Card / Dual) -->
+      <div class="stage-tabs" role="tablist" aria-label="切换展示视角">
+        <button type="button" role="tab" id="tab-globe" aria-selected="true" aria-controls="panel-globe" class="stage-tab is-active">
+          <span aria-hidden="true">❄</span> 3D 水晶球
+        </button>
+        <button type="button" role="tab" id="tab-card" aria-selected="false" aria-controls="panel-card" class="stage-tab">
+          <span aria-hidden="true">✉</span> 立体贺卡
+        </button>
+      </div>
+
+      <!-- Stage Canvas Area -->
+      <div class="stage-viewport">
+        <!-- Panel 1: 3D Interactive Snow Globe -->
+        <div id="panel-globe" role="tabpanel" aria-labelledby="tab-globe" class="stage-panel is-active">
+          <div class="globe-stage-wrap">
+            <div class="globe-aura" aria-hidden="true"></div>
+
+            <!-- Interactive 3D Snow Globe Rig -->
+            <div id="globe-rig" class="globe-rig" tabindex="0" role="region" aria-label="可拖拽旋转的3D圣诞水晶球，按空格键摇晃下雪">
+              <!-- Crystal Dome -->
+              <div class="globe-sphere" id="globe-sphere">
+                <!-- Deep night sky backdrop inside dome -->
+                <div class="globe-sky" aria-hidden="true"></div>
+
+                <!-- 3D Parallax Interior Diorama -->
+                <div class="globe-interior" id="globe-interior">
+                  <!-- Twinkling fairy stars -->
+                  <div class="globe-stars" aria-hidden="true">
+                    <span class="g-star s1"></span>
+                    <span class="g-star s2"></span>
+                    <span class="g-star s3"></span>
+                    <span class="g-star s4"></span>
+                    <span class="g-star s5"></span>
+                    <span class="g-star s6"></span>
+                  </div>
+
+                  <!-- Back pine silhouettes -->
+                  <svg class="globe-pines-back" viewBox="0 0 300 200" aria-hidden="true">
+                    <path d="M25,185 L55,95 L85,185 Z" class="pine-far" />
+                    <path d="M58,185 L95,72 L132,185 Z" class="pine-mid" />
+                    <path d="M170,185 L210,76 L250,185 Z" class="pine-mid" />
+                    <path d="M215,185 L248,100 L282,185 Z" class="pine-far" />
+                  </svg>
+
+                  <!-- Centerpiece: Either Uploaded Photo Ornament OR Illuminated Christmas Tree -->
+                  <div class="globe-centerpiece" id="globe-centerpiece" data-has-photo="false">
+                    <!-- Default Illuminated Christmas Tree + Cozy Cabin -->
+                    <div class="default-scene" id="globe-default-scene" aria-hidden="true">
+                      <svg class="hero-tree-svg" viewBox="0 0 220 220">
+                        <defs>
+                          <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#fff4c4" stop-opacity="1"/>
+                            <stop offset="55%" stop-color="#f2c572" stop-opacity="0.45"/>
+                            <stop offset="100%" stop-color="#f2c572" stop-opacity="0"/>
+                          </radialGradient>
+                          <linearGradient id="treeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#2c6b52"/>
+                            <stop offset="100%" stop-color="#113428"/>
+                          </linearGradient>
+                        </defs>
+                        <!-- Star halo -->
+                        <circle cx="110" cy="36" r="24" fill="url(#starGlow)"/>
+                        <polygon points="110,18 114.5,31 128,31 117,39 121,52 110,44 99,52 103,39 92,31 105.5,31" fill="#ffe799"/>
+                        <!-- Tree layers -->
+                        <path d="M110,46 L142,96 L78,96 Z" fill="url(#treeGrad)"/>
+                        <path d="M110,76 L156,136 L64,136 Z" fill="url(#treeGrad)"/>
+                        <path d="M110,110 L170,178 L50,178 Z" fill="url(#treeGrad)"/>
+                        <!-- Snow caps on branches -->
+                        <path d="M98,74 Q110,82 122,74 L110,52 Z" fill="rgba(255,255,255,0.28)"/>
+                        <path d="M84,116 Q110,126 136,116 L124,98 Q110,104 96,98 Z" fill="rgba(255,255,255,0.2)"/>
+                        <!-- Trunk -->
+                        <rect x="100" y="178" width="20" height="20" rx="3" fill="#5c3a21"/>
+                        <!-- Golden Garland -->
+                        <path d="M88,88 Q110,100 132,88" fill="none" stroke="#f2c572" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+                        <path d="M74,126 Q110,144 146,126" fill="none" stroke="#f2c572" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+                        <path d="M60,164 Q110,184 160,164" fill="none" stroke="#f2c572" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+                        <!-- Ornaments & warm fairy lights -->
+                        <circle cx="98" cy="84" r="4" fill="#d94e4e"/>
+                        <circle cx="123" cy="91" r="3.5" fill="#ffd97d"/>
+                        <circle cx="88" cy="122" r="4.5" fill="#ffd97d"/>
+                        <circle cx="112" cy="116" r="4" fill="#d94e4e"/>
+                        <circle cx="136" cy="128" r="4" fill="#f7efe2"/>
+                        <circle cx="76" cy="158" r="4.5" fill="#d94e4e"/>
+                        <circle cx="104" cy="154" r="4.5" fill="#ffd97d"/>
+                        <circle cx="132" cy="160" r="4.5" fill="#d94e4e"/>
+                        <circle cx="150" cy="152" r="3.8" fill="#ffd97d"/>
+                        <!-- Little Gift Boxes -->
+                        <rect x="64" y="174" width="22" height="18" rx="2" fill="#b83b3b"/>
+                        <rect x="73" y="174" width="4" height="18" fill="#f2c572"/>
+                        <rect x="136" y="177" width="18" height="15" rx="2" fill="#2e6f56"/>
+                        <rect x="143" y="177" width="4" height="15" fill="#f2c572"/>
+                      </svg>
+                    </div>
+
+                    <!-- User Photo Ornament inside the Snow Globe -->
+                    <figure class="globe-photo-ornament" id="globe-photo-ornament" hidden>
+                      <div class="ornament-cap" aria-hidden="true"></div>
+                      <div class="ornament-ring">
+                        <img id="globe-photo-img" src="" alt="水晶球中的专属照片" class="globe-photo-img">
+                      </div>
+                      <figcaption class="ornament-caption" id="globe-photo-caption">Merry Christmas</figcaption>
+                    </figure>
+                  </div>
+
+                  <!-- Snow ground bank -->
+                  <div class="globe-snowbank" aria-hidden="true"></div>
+                </div>
+
+                <!-- Interactive Snow & Stardust Physics Canvas -->
+                <canvas id="globe-snow-canvas" class="globe-snow-canvas" width="400" height="400" aria-hidden="true"></canvas>
+
+                <!-- Crystal Glass Refraction & Highlights -->
+                <div class="globe-glass-glare" aria-hidden="true"></div>
+                <div class="globe-glass-rim" aria-hidden="true"></div>
+              </div>
+
+              <!-- Carved Brass & Mahogany Music-Box Base -->
+              <div class="globe-base">
+                <div class="base-collar" aria-hidden="true"></div>
+                <div class="base-plinth">
+                  <div class="plaque">
+                    <span class="plaque-kicker">MERRY CHRISTMAS · 2026</span>
+                    <span class="plaque-name" id="globe-plaque-text">To 亲爱的你</span>
+                  </div>
+                </div>
+                <div class="base-shadow" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Controls under the Snow Globe -->
+            <div class="globe-controls">
+              <button type="button" id="btn-shake-globe" class="action-chip">
+                <span aria-hidden="true">✨</span> 摇一摇下雪
+              </button>
+              <button type="button" id="btn-goto-card" class="action-chip action-chip-accent">
+                <span aria-hidden="true">💌</span> 打开立体贺卡读信
+              </button>
+            </div>
+            <p class="stage-tip">拖拽水晶球可 3D 旋转光影 · 点击摇晃唤起大雪</p>
+          </div>
+        </div>
+
+        <!-- Panel 2: 3D Unfolding Pop-up Greeting Card -->
+        <div id="panel-card" role="tabpanel" aria-labelledby="tab-card" class="stage-panel" hidden>
+          <div class="card-stage-wrap">
+            <div class="popup-card-scene">
+              <article id="popup-card" class="popup-card is-open" aria-label="3D圣诞立体贺卡">
+                <!-- Front Cover Flap (flips open in 3D) -->
+                <div class="card-cover" id="card-cover">
+                  <div class="card-cover-front">
+                    <div class="foil-frame">
+                      <span class="cover-year">DEC 25 · 2026</span>
+                      <div class="cover-emblem" aria-hidden="true">
+                        <svg viewBox="0 0 80 80" width="64" height="64">
+                          <path d="M40 8 L45 28 L65 28 L49 39 L55 58 L40 46 L25 58 L31 39 L15 28 L35 28 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                          <circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 4"/>
+                        </svg>
+                      </div>
+                      <h2 class="cover-title">Joyeux Noël</h2>
+                      <p class="cover-to">致 <span id="cover-to-name">亲爱的你</span></p>
+                      <div class="cover-seal" aria-hidden="true">✦</div>
+                    </div>
+                  </div>
+                  <div class="card-cover-back">
+                    <!-- Inside Left Page: Polaroid Photo & Keepsake Stamp -->
+                    <div class="card-left-page">
+                      <div class="postmark" aria-hidden="true">
+                        <span>NORTH POLE</span>
+                        <strong>DEC 25</strong>
+                      </div>
+
+                      <!-- Photo Polaroid if uploaded, or Festive Sketch -->
+                      <div class="polaroid-slot" id="card-polaroid-slot" data-has-photo="false">
+                        <div class="gold-clip" aria-hidden="true"></div>
+                        <div class="polaroid-frame">
+                          <div class="polaroid-media">
+                            <img id="card-photo-img" src="" alt="贺卡中的纪念照片" hidden>
+                            <div id="card-photo-placeholder" class="polaroid-illustration" aria-hidden="true">
+                              <span class="illus-star">✦</span>
+                              <span class="illus-tree">🎄</span>
+                              <span class="illus-text">Winter Memory</span>
+                            </div>
+                          </div>
+                          <p class="polaroid-caption" id="card-photo-caption">2026 圣诞留念</p>
+                        </div>
+                      </div>
+
+                      <div class="card-mini-snowglobe-badge">
+                        <span aria-hidden="true">♪</span>
+                        <span id="card-music-tag">Silent Night · 八音盒</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Inside Right Page: Handwritten Greeting Letter -->
+                <div class="card-inside-right">
+                  <div class="letter-paper" id="letter-paper" data-font="handwriting">
+                    <div class="letter-header">
+                      <span class="letter-salutation">Dear <strong id="letter-to">亲爱的你</strong>,</span>
+                      <span class="letter-date">2026.12.25</span>
+                    </div>
+
+                    <div class="letter-body-wrap">
+                      <p class="letter-message" id="letter-message">愿这个冬夜的雪花落在你的窗前，把一年的疲惫都轻轻盖住。祝你圣诞快乐，岁岁常欢愉，万事皆胜意。</p>
+                    </div>
+
+                    <div class="letter-footer">
+                      <div class="letter-sign-block">
+                        <span class="sign-label">暖心致意</span>
+                        <span class="letter-from" id="letter-from">你的好朋友</span>
+                      </div>
+                      <div class="wax-stamp-mini" aria-hidden="true">25</div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="globe-controls">
+              <button type="button" id="btn-toggle-fold" class="action-chip">
+                <span aria-hidden="true">📖</span> <span id="fold-btn-label">合上封面看看</span>
+              </button>
+              <button type="button" id="btn-goto-globe" class="action-chip action-chip-accent">
+                <span aria-hidden="true">❄</span> 返回 3D 水晶球
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recipient Action Bar (visible in Recipient / View Mode) -->
+      <div id="recipient-cta-bar" class="recipient-cta-bar" hidden>
+        <div class="recipient-cta-copy">
+          <p class="recipient-cta-title">喜欢这枚圣诞水晶球吗？</p>
+          <p class="recipient-cta-sub">写下你的祝福、放入合照，10 秒生成专属 3D 贺卡发给朋友</p>
+        </div>
+        <div class="recipient-cta-buttons">
+          <button type="button" id="btn-make-same" class="primary-cta">
+            <span aria-hidden="true">✨</span> 我也要做同款
+          </button>
+          <button type="button" id="btn-reply-card" class="secondary-cta">
+            <span aria-hidden="true">💌</span> 给 TA 回寄一张
+          </button>
+          <button type="button" id="btn-recipient-poster" class="secondary-cta">
+            <span aria-hidden="true">🖼</span> 保存纪念图
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right / Creator Studio Panel (visible in Create Mode) -->
+    <aside id="editor-panel" class="editor-panel" aria-labelledby="editor-heading">
+      <div class="editor-header">
+        <div>
+          <p class="editor-kicker">CUSTOMIZE YOUR CARD</p>
+          <h1 id="editor-heading" class="editor-title">定制你的圣诞水晶球</h1>
+        </div>
+        <button type="button" id="btn-preview-recipient" class="text-link-btn" title="体验收卡人打开链接的效果">
+          预览拆卡 ↗
+        </button>
+      </div>
+
+      <form id="card-form" class="editor-form" novalidate>
+        <!-- Section 1: Greeting Text -->
+        <div class="form-section">
+          <div class="form-row-two">
+            <div class="field">
+              <label for="input-to">致收件人 <span aria-hidden="true">*</span></label>
+              <input type="text" id="input-to" name="to" maxlength="20" required value="亲爱的你" placeholder="例如：小林 / 妈妈 / 最好的你" enterkeyhint="next">
+            </div>
+            <div class="field">
+              <label for="input-from">你的落款 <span aria-hidden="true">*</span></label>
+              <input type="text" id="input-from" name="from" maxlength="20" required value="你的好朋友" placeholder="例如：阿明" enterkeyhint="next">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label-bar">
+              <label for="input-message">写下圣诞祝福 <span aria-hidden="true">*</span></label>
+              <span id="char-count" class="char-count" aria-live="polite">45 / 180</span>
+            </div>
+            <textarea id="input-message" name="message" rows="4" maxlength="180" required placeholder="写一段想对 TA 说的话..." aria-describedby="message-hint">愿这个冬夜的雪花落在你的窗前，把一年的疲惫都轻轻盖住。祝你圣诞快乐，岁岁常欢愉，万事皆胜意。</textarea>
+            <span id="message-hint" class="field-hint">支持换行，会在烫金信纸上呈现温暖手写质感</span>
+          </div>
+
+          <!-- Inspiration Chips -->
+          <div class="inspiration-bar" aria-label="快捷祝福语灵感">
+            <span class="mini-label">写词灵感：</span>
+            <div class="chip-scroll">
+              <button type="button" class="preset-chip" data-preset="warm">温暖走心</button>
+              <button type="button" class="preset-chip" data-preset="love">浪漫心动</button>
+              <button type="button" class="preset-chip" data-preset="friend">损友互怼</button>
+              <button type="button" class="preset-chip" data-preset="career">打工人许愿</button>
+            </div>
+          </div>
+
+          <!-- Font Style Toggle -->
+          <fieldset class="compact-fieldset">
+            <legend>信纸字体</legend>
+            <div class="segmented-radios">
+              <label class="seg-option">
+                <input type="radio" name="fontStyle" value="handwriting" checked>
+                <span>温暖手写体</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="fontStyle" value="serif">
+                <span>典雅宋体</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- Section 2: Photo Placement -->
+        <div class="form-section">
+          <div class="section-head">
+            <h2 class="section-title">放入专属照片 <span class="optional-tag">可选</span></h2>
+            <button type="button" id="btn-clear-photo" class="text-link-btn danger-link" hidden>移除照片</button>
+          </div>
+
+          <div class="photo-uploader" id="photo-dropzone">
+            <input type="file" id="input-photo" name="photo" accept="image/*" class="visually-hidden">
+            <label for="input-photo" class="upload-trigger">
+              <span class="upload-icon" aria-hidden="true">📷</span>
+              <span class="upload-copy">
+                <strong id="upload-title">点击上传合照或风景照</strong>
+                <span>照片会自动装进水晶球挂件与拍立得相框</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="photo-extras" id="photo-extras" hidden>
+            <div class="field">
+              <label for="input-caption">照片配文</label>
+              <input type="text" id="input-caption" name="caption" maxlength="24" value="2026 圣诞留念" placeholder="例如：一起看的初雪">
+            </div>
+            <fieldset class="compact-fieldset">
+              <legend>照片滤镜</legend>
+              <div class="segmented-radios">
+                <label class="seg-option">
+                  <input type="radio" name="photoFilter" value="warm" checked>
+                  <span>暖光胶片</span>
+                </label>
+                <label class="seg-option">
+                  <input type="radio" name="photoFilter" value="frost">
+                  <span>冬日清冷</span>
+                </label>
+                <label class="seg-option">
+                  <input type="radio" name="photoFilter" value="none">
+                  <span>原图质感</span>
+                </label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+
+        <!-- Section 3: Theme & Christmas Music -->
+        <div class="form-section">
+          <fieldset class="compact-fieldset">
+            <legend>水晶球主题色</legend>
+            <div class="theme-grid">
+              <label class="theme-option">
+                <input type="radio" name="theme" value="velvet" checked>
+                <span class="theme-swatch swatch-velvet" aria-hidden="true"></span>
+                <span>红丝绒暖金</span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="frost">
+                <span class="theme-swatch swatch-frost" aria-hidden="true"></span>
+                <span>极光冬夜蓝</span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="pine">
+                <span class="theme-swatch swatch-pine" aria-hidden="true"></span>
+                <span>壁炉松木绿</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="compact-fieldset">
+            <legend>圣诞背景音乐（八音盒）</legend>
+            <div class="music-grid">
+              <label class="music-option">
+                <input type="radio" name="music" value="silent-night" checked>
+                <span class="music-name">平安夜</span>
+                <span class="music-en">Silent Night</span>
+              </label>
+              <label class="music-option">
+                <input type="radio" name="music" value="merry-xmas">
+                <span class="music-name">祝你圣诞快乐</span>
+                <span class="music-en">Merry Christmas</span>
+              </label>
+              <label class="music-option">
+                <input type="radio" name="music" value="jingle-bells">
+                <span class="music-name">铃儿响叮当</span>
+                <span class="music-en">Jingle Bells</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- Primary Actions -->
+        <div class="editor-actions">
+          <button type="submit" id="btn-generate-share" class="primary-cta primary-cta-full">
+            <span aria-hidden="true">🎁</span> 生成专属贺卡并分享
+          </button>
+          <button type="button" id="btn-export-poster" class="secondary-cta secondary-cta-full">
+            <span aria-hidden="true">🖼</span> 保存高清纪念海报图
+          </button>
+        </div>
+      </form>
+    </aside>
+  </main>
+
+  <!-- Native Share Modal Dialog (Modern Web Guidance compliant) -->
+  <dialog id="share-dialog" class="share-dialog" closedby="any" aria-labelledby="share-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <p class="dialog-kicker">READY TO SHARE</p>
+          <h1 id="share-dialog-title" class="dialog-title">你的圣诞水晶球已封缄</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="icon-close-btn" aria-label="关闭分享弹窗">✕</button>
+        </form>
+      </div>
+
+      <p class="dialog-desc">
+        把下方链接发给微信好友、群聊或朋友圈。对方打开即可<strong>拆封看雪、听音乐、读祝福</strong>，还能一键点击<strong>「我也要做同款」</strong>继续传递！
+      </p>
+
+      <!-- Share Link Preview Card -->
+      <div class="share-preview-card">
+        <div class="share-preview-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <circle cx="18" cy="15" r="11" stroke="#fae1a4" stroke-width="1.6" fill="rgba(255,244,214,0.1)"/>
+            <path d="M18 9 L23 19 H13 Z" fill="#e8c67d"/>
+            <rect x="11" y="25.5" width="14" height="4.5" rx="2" fill="#e8c67d"/>
+          </svg>
+        </div>
+        <div class="share-preview-meta">
+          <strong id="share-preview-title">你的好朋友 寄来了一枚圣诞水晶球</strong>
+          <span id="share-preview-snippet">致 亲爱的你 · 点击摇雪读信</span>
+        </div>
+      </div>
+
+      <!-- Copyable URL Field (Modern Web Guidance copy-button pattern) -->
+      <div class="share-link-box">
+        <label for="share-url-input" class="visually-hidden">专属圣诞贺卡分享链接</label>
+        <input type="url" id="share-url-input" class="share-url-input" readonly value="">
+        <span class="copy">
+          <button type="button" id="btn-copy-link" class="copy-button" command="--copy" commandfor="share-url-input" aria-label="复制专属贺卡链接" autofocus>
+            <span class="copy-icon-default" aria-hidden="true">复制链接</span>
+            <span class="copy-icon-done" aria-hidden="true">✓ 已复制</span>
+          </button>
+          <span class="tip" role="status"></span>
+        </span>
+      </div>
+
+      <p id="share-photo-note" class="share-note" hidden>
+        ✨ 已自动优化照片体积并内嵌至分享链接中，无需服务器即可直接打开查看。
+      </p>
+
+      <div class="dialog-action-grid">
+        <button type="button" id="btn-native-share" class="primary-cta" hidden>
+          <span aria-hidden="true">📤</span> 系统直接分享
+        </button>
+        <button type="button" id="btn-dialog-preview" class="secondary-cta">
+          <span aria-hidden="true">👀</span> 以收卡人视角打开
+        </button>
+        <button type="button" id="btn-dialog-poster" class="secondary-cta">
+          <span aria-hidden="true">🖼</span> 下载纪念海报图
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Live Region -->
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
