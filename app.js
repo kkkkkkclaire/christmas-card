@@ -43,8 +43,6 @@ const el = {
 
   btnMusic: document.getElementById('btn-music'),
   musicBtnLabel: document.getElementById('music-btn-label'),
-  btnPauseMotion: document.getElementById('btn-pause-motion'),
-  motionBtnLabel: document.getElementById('motion-btn-label'),
   btnSwitchMode: document.getElementById('btn-switch-mode'),
 
   tabGlobe: document.getElementById('tab-globe'),
@@ -104,6 +102,11 @@ const el = {
   btnNativeShare: document.getElementById('btn-native-share'),
   btnDialogPreview: document.getElementById('btn-dialog-preview'),
   btnDialogPoster: document.getElementById('btn-dialog-poster'),
+
+  posterDialog: document.getElementById('poster-dialog'),
+  posterPreviewImg: document.getElementById('poster-preview-img'),
+  btnSharePosterFile: document.getElementById('btn-share-poster-file'),
+  btnDownloadPosterFile: document.getElementById('btn-download-poster-file'),
 
   toast: document.getElementById('app-toast'),
 };
@@ -304,12 +307,6 @@ function updateMusicButtonUI() {
   el.musicBtnLabel.textContent = playing ? `播放中 · ${track.name}` : `播放 · ${track.name}`;
 }
 
-function updateMotionButtonUI() {
-  const paused = snowEngine ? snowEngine.isMotionPaused() : false;
-  el.motionBtnLabel.textContent = paused ? '继续飘雪' : '暂停飘雪';
-  el.btnPauseMotion.setAttribute('aria-label', paused ? '继续飘雪动画' : '暂停飘雪动画');
-}
-
 function setMode(mode, { showArrival = false } = {}) {
   currentMode = mode;
   el.workspace.dataset.mode = mode;
@@ -477,13 +474,6 @@ function bindEvents() {
   el.btnMusic.addEventListener('click', () => {
     musicBox.toggle();
     updateMusicButtonUI();
-  });
-
-  // Pause / Resume Snow Animation (WCAG 2.2.2)
-  el.btnPauseMotion.addEventListener('click', () => {
-    if (!snowEngine) return;
-    snowEngine.setMotionPaused(!snowEngine.isMotionPaused());
-    updateMotionButtonUI();
   });
 
   // Stage Tabs
@@ -678,12 +668,58 @@ function bindEvents() {
     }
   });
 
-  // Poster Export Buttons
+  // Poster Export -> Preview Modal (supports long-press save to Photos on mobile + direct PNG download)
+  let latestPosterDataUrl = '';
+  let latestPosterFilename = '';
+
   const triggerExport = async () => {
-    showToast('🎨 正在捕获 3D 水晶球并生成高清纪念图...');
-    await exportKeepsakePoster(state, snowEngine);
-    showToast('✅ 纪念海报已保存！可直接发朋友圈或小红书');
+    if (el.shareDialog.open) el.shareDialog.close();
+    showToast('🎨 正在生成高清圣诞纪念海报...');
+    const dataUrl = await exportKeepsakePoster(state, snowEngine);
+    latestPosterDataUrl = dataUrl;
+    latestPosterFilename = `christmas-snowglobe-${Date.now()}.png`;
+    el.posterPreviewImg.src = dataUrl;
+
+    // Show native "存入相册 / 分享" button on mobile browsers supporting File share
+    let canShareFiles = false;
+    if (navigator.canShare) {
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], latestPosterFilename, { type: 'image/png' });
+        canShareFiles = navigator.canShare({ files: [file] });
+      } catch {
+        canShareFiles = false;
+      }
+    }
+    el.btnSharePosterFile.hidden = !canShareFiles;
+    el.posterDialog.showModal();
   };
+
+  el.btnDownloadPosterFile.addEventListener('click', () => {
+    if (!latestPosterDataUrl) return;
+    const link = document.createElement('a');
+    link.download = latestPosterFilename;
+    link.href = latestPosterDataUrl;
+    link.click();
+    showToast('✅ 已开始下载，请到浏览器「下载 / Downloads」文件夹查看');
+  });
+
+  el.btnSharePosterFile.addEventListener('click', async () => {
+    if (!latestPosterDataUrl || !navigator.share) return;
+    try {
+      const res = await fetch(latestPosterDataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], latestPosterFilename, { type: 'image/png' });
+      await navigator.share({
+        title: '圣诞水晶球纪念海报',
+        files: [file],
+      });
+    } catch {
+      // User dismissed share sheet
+    }
+  });
+
   el.btnExportPoster.addEventListener('click', triggerExport);
   el.btnDialogPoster.addEventListener('click', triggerExport);
   el.btnRecipientPoster.addEventListener('click', triggerExport);
@@ -797,8 +833,6 @@ function init() {
     renderAll();
     setMode('create');
   }
-
-  updateMotionButtonUI();
 }
 
 init();

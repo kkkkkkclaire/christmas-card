@@ -1391,7 +1391,7 @@ body {
 /* Scene, Theme & Music Radio Grids */
 .scene-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.55rem;
 }
 
@@ -1782,6 +1782,43 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 0.65rem;
+}
+
+/* Poster Preview Dialog */
+.poster-dialog {
+  width: min(460px, calc(100vw - 2rem));
+}
+
+.poster-preview-wrap {
+  display: flex;
+  justify-content: center;
+  max-height: 56vh;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0.5rem;
+}
+
+.poster-preview-img {
+  max-height: calc(56vh - 1rem);
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  display: block;
+}
+
+.poster-save-tip {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.poster-save-tip strong {
+  color: var(--accent-gold-bright);
 }
 
 /* Toast notification */

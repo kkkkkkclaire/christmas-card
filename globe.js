@@ -1111,10 +1111,7 @@ export async function exportKeepsakePoster(state, snowEngine) {
   ctx.font = '500 24px "Noto Serif SC", serif';
   ctx.fillText('❄  360° 旋转水晶球 · 打开链接制作你的同款圣诞贺卡  ❄', W / 2, H - 82);
 
-  const link = document.createElement('a');
-  link.download = `christmas-snowglobe-${Date.now()}.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+  return canvas.toDataURL('image/png');
 }
 
 function roundRect(ctx, x, y, w, h, r) {

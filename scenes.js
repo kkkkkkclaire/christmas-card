@@ -2,22 +2,19 @@ import * as THREE from './vendor/three.module.min.js';
 
 export const SCENE_META = {
   'golden-tree': { name: '星光螺旋树', en: 'Golden Spiral Tree', badge: '爆款粒子' },
-  'aurora-tree': { name: '粉蓝光环树', en: 'Aurora Ring Tree', badge: '梦幻极光' },
   'reindeer-sleigh': { name: '麋鹿拉雪橇', en: 'Reindeer & Sleigh', badge: '飞跃雪夜' },
   'winter-cabin': { name: '厚雪小屋', en: 'Snowy Cottage', badge: '暖灯初雪' },
 };
 
 /* ==========================================================================
    Fine Stardust Particle Shader
-   - tiny soft dots (CSS-px sized), depth fade so back particles recede,
-     gentle twinkle — reads like the viral "particle Christmas tree" look.
+   - Uniformly bright at every rotation/tilt angle (no depth dimming)
    ========================================================================== */
 export function createGlowParticleMaterial(pixelRatio) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uPixelRatio: { value: pixelRatio },
-      uCenterZ: { value: -9.2 },
     },
     vertexShader: /* glsl */ `
       attribute float aSize;
@@ -28,7 +25,6 @@ export function createGlowParticleMaterial(pixelRatio) {
 
       uniform float uTime;
       uniform float uPixelRatio;
-      uniform float uCenterZ;
 
       varying vec3 vColor;
       varying float vAlpha;
@@ -38,14 +34,13 @@ export function createGlowParticleMaterial(pixelRatio) {
         vec3 pos = position;
         pos.y += sin(uTime * aSpeed + aPhase) * aDrift;
 
-        float tw = 1.0 - aTwinkle * 0.5 * (1.0 + sin(uTime * aSpeed * 1.7 + aPhase * 2.3));
+        // Keep particles consistently bright with only gentle sparkle shimmer
+        float tw = 1.0 - aTwinkle * 0.24 * (1.0 + sin(uTime * aSpeed * 1.7 + aPhase * 2.3));
+        vAlpha = tw;
 
         vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-        float depth = clamp((mv.z - (uCenterZ - 2.0)) / 4.0, 0.0, 1.0);
-        vAlpha = tw * mix(0.26, 1.0, depth);
-
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = aSize * uPixelRatio * (9.2 / max(-mv.z, 1.0)) * mix(0.82, 1.12, depth);
+        gl_PointSize = aSize * uPixelRatio * (9.6 / max(-mv.z, 1.0));
       }
     `,
     fragmentShader: /* glsl */ `
@@ -55,9 +50,9 @@ export function createGlowParticleMaterial(pixelRatio) {
       void main() {
         float d = length(gl_PointCoord - vec2(0.5));
         if (d > 0.5) discard;
-        float a = smoothstep(0.5, 0.06, d);
-        a = a * a;
-        gl_FragColor = vec4(vColor, a * vAlpha);
+        float a = smoothstep(0.5, 0.04, d);
+        a = pow(a, 1.65);
+        gl_FragColor = vec4(min(vColor * 1.15, vec3(1.0)), a * vAlpha);
       }
     `,
     transparent: true,
@@ -422,106 +417,9 @@ function buildGoldenSpiralTree(material) {
 }
 
 /* ==========================================================================
-   Scene 2 · 粉蓝光环树 — stacked luminous rings (a different tree style)
+   Scene 2 · 麋鹿拉雪橇 — crisp bright silhouettes sampled from hand-drawn shapes
    ========================================================================== */
-function buildAuroraRingTree(material) {
-  const group = new THREE.Group();
-  const arr = [];
-
-  const baseY = floorY(0, 0) - 0.01;
-  const H = 2.5;
-  const R = 1.05;
-  const rings = 20;
-  const cBottom = new THREE.Color('#6fe3ff');
-  const cMid = new THREE.Color('#c7a4ff');
-  const cTop = new THREE.Color('#ff9fd0');
-  const tmp = new THREE.Color();
-  const grad = (t) => {
-    if (t < 0.5) tmp.copy(cBottom).lerp(cMid, t * 2);
-    else tmp.copy(cMid).lerp(cTop, (t - 0.5) * 2);
-    return [tmp.r, tmp.g, tmp.b];
-  };
-
-  // stacked rings, each a dense ribbon of light
-  for (let j = 0; j < rings; j++) {
-    const t = j / (rings - 1);
-    const y = baseY + 0.12 + t * (H - 0.22);
-    const r = R * Math.pow(1 - t, 1.0) * 0.96 + 0.05;
-    const n = Math.floor(90 + r * 520);
-    const col = grad(t);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const wob = Math.sin(a * 6 + j) * 0.012;
-      for (let k = 0; k < 2; k++) {
-        const rr = r + wob + rand(-0.012, 0.012);
-        P(arr, Math.cos(a) * rr, y + rand(-0.01, 0.01), Math.sin(a) * rr, col, rand(1.4, 2.0), { k: rand(0.6, 0.95), tw: 0.35 });
-      }
-      if (i % 9 === 0) {
-        P(arr, Math.cos(a) * r, y, Math.sin(a) * r, '#ffffff', 2.4, { k: 0.9, tw: 0.8 });
-      }
-    }
-  }
-  // light curtains dripping between rings
-  for (let i = 0; i < 1600; i++) {
-    const t = Math.random() * 0.95;
-    const r = R * (1 - t) * 0.96 + 0.05;
-    const a = Math.random() * Math.PI * 2;
-    P(arr, Math.cos(a) * r, baseY + 0.12 + t * (H - 0.22), Math.sin(a) * r, grad(t), 1.3, { k: 0.35, tw: 0.2 });
-  }
-  // glowing core column
-  for (let i = 0; i < 500; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.random() * 0.05;
-    P(arr, Math.cos(a) * r, rand(baseY, baseY + H - 0.1), Math.sin(a) * r, '#d8f4ff', 1.5, { k: 0.45, tw: 0.3 });
-  }
-  // spiral ribbon wrapping the rings
-  for (let i = 0; i < 1400; i++) {
-    const t = i / 1400;
-    const r = R * (1 - t) * 0.96 + 0.1;
-    const a = t * Math.PI * 2 * 4.2;
-    P(arr, Math.cos(a) * r, baseY + 0.12 + t * (H - 0.22), Math.sin(a) * r, i % 2 ? '#ffffff' : '#ffd6ec', 2.0, { k: 0.95, tw: 0.6 });
-  }
-  // pearl ornaments
-  for (let i = 0; i < 24; i++) {
-    const t = 0.06 + (i / 24) * 0.8;
-    const r = R * (1 - t) * 0.96 + 0.07;
-    const a = i * 2.39996;
-    const cx = Math.cos(a) * r;
-    const cz = Math.sin(a) * r;
-    const cy = baseY + 0.12 + t * (H - 0.22);
-    const col = i % 2 ? '#ffffff' : '#ffb6dc';
-    addSphere(arr, cx, cy, cz, 0.04, 36, (nx, ny) => [col, 0.6 + Math.max(0, ny) * 0.4], 1.4);
-    P(arr, cx, cy, cz, col, 10, { k: 0.1 });
-  }
-  addStar(arr, 0, baseY + H + 0.06, 0, 0.18, '#f2fdff', '#9ff0ff');
-
-  // crystal floor ring
-  for (let i = 0; i < 300; i++) {
-    const a = (i / 300) * Math.PI * 2;
-    const r = 1.22 + (i % 2) * 0.14;
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-    P(arr, x, floorY(x, z) + 0.015, z, i % 2 ? '#ffb8dc' : '#99ecff', 1.6, { k: 0.7, tw: 0.5 });
-  }
-  addGift(arr, -0.6, baseY, 0.48, 0.24, 0.2, 0.24, '#8fd8ff', '#ffffff', 0.3);
-  addGift(arr, 0.56, baseY, 0.5, 0.26, 0.2, 0.26, '#ff9fd0', '#ffffff', -0.4);
-  addGroundSparkles(arr);
-  addSkyStars(arr);
-
-  const pts = buildPoints(arr, material);
-  group.add(pts);
-  return {
-    group,
-    update(time) {
-      pts.rotation.y = -time * 0.22;
-    },
-  };
-}
-
-/* ==========================================================================
-   Scene 3 · 麋鹿拉雪橇 — crisp silhouettes sampled from hand-drawn shapes
-   ========================================================================== */
-function sampleSilhouette(arr, draw, { w, h, scale, ox, oy, oz = 0, fillStep = 5, edgeStep = 2, thick = 0.05 }) {
+function sampleSilhouette(arr, draw, { w, h, scale, ox, oy, oz = 0, fillStep = 4, edgeStep = 2, thick = 0.045 }) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -535,8 +433,8 @@ function sampleSilhouette(arr, draw, { w, h, scale, ox, oy, oz = 0, fillStep = 5
     const iy = Math.min(h - 1, fy | 0);
     const idx = (iy * w + ix) * 4;
     const rgb = [data[idx] / 255, data[idx + 1] / 255, data[idx + 2] / 255];
-    P(arr, ox + (fx - w / 2) * scale, oy + (h / 2 - fy) * scale, oz + rand(-thick, thick) * (edge ? 0.4 : 1), rgb,
-      edge ? rand(1.6, 2.1) : rand(1.4, 1.8), { k: edge ? 1.05 : 0.6, tw: edge ? 0.3 : 0.15 });
+    P(arr, ox + (fx - w / 2) * scale, oy + (h / 2 - fy) * scale, oz + rand(-thick, thick) * (edge ? 0.35 : 0.9), rgb,
+      edge ? rand(1.9, 2.5) : rand(1.65, 2.15), { k: edge ? 1.2 : 0.92, tw: edge ? 0.2 : 0.1 });
   };
   for (let y = 0; y < h; y += fillStep) {
     for (let x = 0; x < w; x += fillStep) {
@@ -557,9 +455,9 @@ function sampleSilhouette(arr, draw, { w, h, scale, ox, oy, oz = 0, fillStep = 5
 }
 
 function drawReindeer(ctx, rudolph) {
-  const body = '#d9944c';
-  const light = '#f5c98a';
-  const antler = '#fff0c8';
+  const body = '#f5b868';
+  const light = '#ffe4a8';
+  const antler = '#fff6d8';
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -688,7 +586,7 @@ function drawSleigh(ctx) {
   ctx.beginPath(); ctx.arc(402, 142, 7, 0, Math.PI * 2); ctx.fill();
 
   // sleigh body
-  ctx.fillStyle = '#d0222f';
+  ctx.fillStyle = '#ff3b48';
   ctx.beginPath();
   ctx.moveTo(72, 250);
   ctx.lineTo(70, 150);
@@ -759,10 +657,10 @@ function buildReindeerSleighScene(material) {
   }
   for (let i = 0; i < 5; i++) P(ground, -1.0, 1.22, -0.6, '#ffe2a0', 22 + i * 8, { k: 0.05 });
 
-  // sleigh + Rudolph silhouettes (always face the viewer)
+  // sleigh + Rudolph silhouettes (always face the viewer, extra luminous)
   const flyGroup = new THREE.Group();
-  sampleSilhouette(flying, drawSleigh, { w: 560, h: 340, scale: 0.0027, ox: -0.62, oy: 0.02, fillStep: 5, edgeStep: 2 });
-  sampleSilhouette(flying, (c) => drawReindeer(c, true), { w: 520, h: 320, scale: 0.0028, ox: 0.86, oy: 0.4, fillStep: 5, edgeStep: 2 });
+  sampleSilhouette(flying, drawSleigh, { w: 560, h: 340, scale: 0.0027, ox: -0.62, oy: 0.02, fillStep: 4, edgeStep: 2 });
+  sampleSilhouette(flying, (c) => drawReindeer(c, true), { w: 520, h: 320, scale: 0.0028, ox: 0.86, oy: 0.4, fillStep: 4, edgeStep: 2 });
 
   // golden reins from Santa's hand to the harness & collar
   addBezier(flying, [-0.29, 0.1, 0.02], [0.32, 0.12, 0.02], [0.92, 0.32, 0.02], 150, '#ffe08a', 1.6, 0.95);
@@ -1151,8 +1049,6 @@ function buildSnowCottageScene(material) {
 
 export function createParticleScene(sceneId, material) {
   switch (sceneId) {
-    case 'aurora-tree':
-      return buildAuroraRingTree(material);
     case 'reindeer-sleigh':
       return buildReindeerSleighScene(material);
     case 'winter-cabin':

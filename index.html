@@ -35,11 +35,6 @@
         <span class="btn-label" id="music-btn-label">播放圣诞音乐</span>
       </button>
 
-      <button type="button" id="btn-pause-motion" class="pill-btn pill-btn-ghost" aria-label="暂停飘雪动画">
-        <span aria-hidden="true">❄</span>
-        <span class="btn-label" id="motion-btn-label">暂停飘雪</span>
-      </button>
-
       <button type="button" id="btn-switch-mode" class="pill-btn pill-btn-gold" hidden>
         <span aria-hidden="true">✦</span>
         <span class="btn-label">制作同款</span>
@@ -95,7 +90,6 @@
             <!-- Quick Scene Pills (Creator Mode) -->
             <div id="quick-scene-bar" class="quick-scene-bar" role="group" aria-label="快速切换水晶球3D粒子场景">
               <button type="button" class="scene-pill is-active" data-scene="golden-tree">✦ 星光螺旋树</button>
-              <button type="button" class="scene-pill" data-scene="aurora-tree">❄ 粉蓝光环树</button>
               <button type="button" class="scene-pill" data-scene="reindeer-sleigh">🦌 麋鹿拉雪橇</button>
               <button type="button" class="scene-pill" data-scene="winter-cabin">🏠 厚雪小屋</button>
             </div>
@@ -347,12 +341,6 @@
                 <span class="scene-en">爆款金粒子</span>
               </label>
               <label class="scene-option">
-                <input type="radio" name="scene" value="aurora-tree">
-                <span class="scene-icon" aria-hidden="true">❄</span>
-                <span class="scene-name">粉蓝光环树</span>
-                <span class="scene-en">梦幻极光</span>
-              </label>
-              <label class="scene-option">
                 <input type="radio" name="scene" value="reindeer-sleigh">
                 <span class="scene-icon" aria-hidden="true">🦌</span>
                 <span class="scene-name">麋鹿拉雪橇</span>
@@ -481,6 +469,39 @@
         </button>
         <button type="button" id="btn-dialog-poster" class="secondary-cta">
           <span aria-hidden="true">🖼</span> 下载纪念海报图
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Keepsake Poster Preview & Save Dialog -->
+  <dialog id="poster-dialog" class="share-dialog poster-dialog" closedby="any" aria-labelledby="poster-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <p class="dialog-kicker">KEEPSAKE POSTER</p>
+          <h1 id="poster-dialog-title" class="dialog-title">高清圣诞纪念海报</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="icon-close-btn" aria-label="关闭海报预览">✕</button>
+        </form>
+      </div>
+
+      <div class="poster-preview-wrap">
+        <img id="poster-preview-img" class="poster-preview-img" src="" alt="生成的圣诞水晶球纪念海报">
+      </div>
+
+      <p class="poster-save-tip">
+        📱 手机端：可直接<strong>长按上方图片</strong>存入相册，或点下方「存入相册 / 分享」<br>
+        💻 电脑端：点击「下载 PNG 图片」后保存在浏览器默认的<strong>「下载 / Downloads」</strong>文件夹中
+      </p>
+
+      <div class="dialog-action-grid">
+        <button type="button" id="btn-share-poster-file" class="primary-cta" hidden>
+          <span aria-hidden="true">📤</span> 存入相册 / 分享
+        </button>
+        <button type="button" id="btn-download-poster-file" class="primary-cta">
+          <span aria-hidden="true">💾</span> 下载 PNG 图片
         </button>
       </div>
     </div>
