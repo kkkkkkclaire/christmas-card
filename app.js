@@ -66,6 +66,11 @@ const el = {
   cardPhotoImg: document.getElementById('card-photo-img'),
   cardPhotoPlaceholder: document.getElementById('card-photo-placeholder'),
   cardPhotoCaption: document.getElementById('card-photo-caption'),
+  mobilePolaroidWrap: document.getElementById('mobile-polaroid-wrap'),
+  mobilePhotoImg: document.getElementById('mobile-photo-img'),
+  mobilePhotoCaption: document.getElementById('mobile-photo-caption'),
+  uploadIconFallback: document.getElementById('upload-icon-fallback'),
+  uploadThumbImg: document.getElementById('upload-thumb-img'),
   cardMusicTag: document.getElementById('card-music-tag'),
   letterPaper: document.getElementById('letter-paper'),
   letterTo: document.getElementById('letter-to'),
@@ -252,11 +257,15 @@ function renderAll() {
 
   // Polaroid photo inside 3D greeting card (only in card, never inside snow globe)
   el.cardPhotoCaption.textContent = safeCaption;
+  el.mobilePhotoCaption.textContent = safeCaption;
   const filterClass = `photo-filter-${state.photoFilter}`;
   const hasPhoto = Boolean(state.photo);
   el.cardPolaroidSlot.dataset.hasPhoto = String(hasPhoto);
   el.cardPhotoImg.hidden = !hasPhoto;
   el.cardPhotoPlaceholder.hidden = hasPhoto;
+  el.mobilePolaroidWrap.hidden = !hasPhoto;
+  el.uploadIconFallback.hidden = hasPhoto;
+  el.uploadThumbImg.hidden = !hasPhoto;
   el.photoExtras.hidden = !hasPhoto;
   el.btnClearPhoto.hidden = !hasPhoto;
   el.uploadTitle.textContent = hasPhoto ? '点击更换拍立得照片' : '点击上传拍立得照片';
@@ -264,6 +273,9 @@ function renderAll() {
   if (hasPhoto) {
     el.cardPhotoImg.src = state.photo;
     el.cardPhotoImg.className = filterClass;
+    el.mobilePhotoImg.src = state.photo;
+    el.mobilePhotoImg.className = filterClass;
+    el.uploadThumbImg.src = state.photo;
   }
 
   // 3D Greeting Card Text
@@ -487,7 +499,6 @@ function bindEvents() {
     state.scene = pill.dataset.scene;
     setRadioValue('scene', state.scene);
     renderAll();
-    snowEngine?.shake();
     showToast(`✨ 已切换场景：${SCENE_META[state.scene].name}`);
   });
 
@@ -546,7 +557,6 @@ function bindEvents() {
     } else if (target.name === 'scene') {
       state.scene = target.value;
       renderAll();
-      snowEngine?.shake();
     } else if (target.name === 'theme') {
       state.theme = target.value;
       renderAll();

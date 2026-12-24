@@ -663,11 +663,13 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 6px 18px 18px 6px;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   box-shadow: 0 24px 55px rgba(0, 0, 0, 0.55);
 }
 
 .card-cover-front {
+  transform: translateZ(1px);
   background: linear-gradient(155deg, #741b20 0%, #4b1014 60%, #2d090b 100%);
   padding: 18px;
   border: 1px solid rgba(232, 198, 125, 0.45);
@@ -730,7 +732,7 @@ body {
 
 /* Inside Left Page */
 .card-cover-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
   border-radius: 18px 6px 6px 18px;
   background: linear-gradient(135deg, #f3e8d2 0%, #e8d9bc 100%);
   border: 1px solid rgba(156, 116, 50, 0.35);
@@ -794,12 +796,56 @@ body {
 }
 
 .polaroid-frame {
-  width: 210px;
+  width: min(210px, 100%);
   padding: 10px 10px 14px;
   background: #fffdf9;
   border-radius: 4px;
   box-shadow: 0 12px 24px rgba(44, 32, 26, 0.22);
   transform: rotate(-2.5deg);
+}
+
+/* Mobile inline Polaroid (hidden on desktop where left page shows full Polaroid) */
+.mobile-polaroid-wrap {
+  display: none;
+  justify-content: center;
+  margin-bottom: 0.9rem;
+}
+
+.mobile-polaroid-frame {
+  width: 156px;
+  padding: 7px 7px 10px;
+  background: #fffdf9;
+  border-radius: 4px;
+  box-shadow: 0 8px 18px rgba(44, 32, 26, 0.2);
+  transform: rotate(-1.8deg);
+}
+
+.mobile-polaroid-frame img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+  border-radius: 2px;
+}
+
+.mobile-polaroid-caption {
+  margin: 0.4rem 0 0;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 0.92rem;
+  color: #3f3026;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-thumb-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid var(--accent-gold);
+  flex-shrink: 0;
 }
 
 .polaroid-media {
@@ -1786,10 +1832,16 @@ dialog::backdrop {
     justify-content: flex-start;
   }
 
-  /* On narrower mobile screens, cleanly hide the folded cover when open to prevent edge clipping */
+  /* On narrower mobile screens, show the Polaroid neatly inside the letter page & auto-grow card height */
   .popup-card {
-    width: min(300px, 88vw);
-    height: 400px;
+    width: min(320px, 88vw);
+    min-height: 420px;
+    height: auto;
+  }
+
+  .popup-card .card-inside-right {
+    position: relative;
+    min-height: 420px;
   }
 
   .popup-card.is-open {
@@ -1802,6 +1854,10 @@ dialog::backdrop {
     visibility: hidden;
     pointer-events: none;
     transition: transform 0.55s ease, opacity 0.35s ease, visibility 0.55s;
+  }
+
+  .mobile-polaroid-wrap:not([hidden]) {
+    display: flex;
   }
 
   .form-row-two {

@@ -95,9 +95,9 @@
             <!-- Quick Scene Pills (Creator Mode) -->
             <div id="quick-scene-bar" class="quick-scene-bar" role="group" aria-label="快速切换水晶球3D粒子场景">
               <button type="button" class="scene-pill is-active" data-scene="golden-tree">✦ 星光螺旋树</button>
-              <button type="button" class="scene-pill" data-scene="aurora-tree">❄ 粉蓝梦境树</button>
+              <button type="button" class="scene-pill" data-scene="aurora-tree">❄ 粉蓝光环树</button>
               <button type="button" class="scene-pill" data-scene="reindeer-sleigh">🦌 麋鹿拉雪橇</button>
-              <button type="button" class="scene-pill" data-scene="winter-cabin">🏠 雪夜童话屋</button>
+              <button type="button" class="scene-pill" data-scene="winter-cabin">🏠 厚雪小屋</button>
             </div>
 
             <!-- Interactive Controls under the Snow Globe -->
@@ -175,6 +175,13 @@
                     </div>
 
                     <div class="letter-body-wrap">
+                      <!-- Narrow-screen Polaroid (shown on <=720px when photo uploaded, since left cover folds away) -->
+                      <div class="mobile-polaroid-wrap" id="mobile-polaroid-wrap" hidden>
+                        <div class="mobile-polaroid-frame">
+                          <img id="mobile-photo-img" src="" alt="贺卡拍立得照片">
+                          <p class="mobile-polaroid-caption" id="mobile-photo-caption">2026 圣诞留念</p>
+                        </div>
+                      </div>
                       <p class="letter-message" id="letter-message">愿这个冬夜的雪花落在你的窗前，把一年的疲惫都轻轻盖住。祝你圣诞快乐，岁岁常欢愉，万事皆胜意。</p>
                     </div>
 
@@ -294,7 +301,8 @@
           <div class="photo-uploader" id="photo-dropzone">
             <input type="file" id="input-photo" name="photo" accept="image/*" class="visually-hidden">
             <label for="input-photo" class="upload-trigger">
-              <span class="upload-icon" aria-hidden="true">📷</span>
+              <span class="upload-icon" id="upload-icon-fallback" aria-hidden="true">📷</span>
+              <img id="upload-thumb-img" class="upload-thumb-img" src="" alt="已上传的拍立得缩略图" hidden>
               <span class="upload-copy">
                 <strong id="upload-title">点击上传拍立得照片</strong>
                 <span>照片将以拍立得形式夹在立体贺卡内页，不影响水晶球观赏</span>
@@ -341,7 +349,7 @@
               <label class="scene-option">
                 <input type="radio" name="scene" value="aurora-tree">
                 <span class="scene-icon" aria-hidden="true">❄</span>
-                <span class="scene-name">粉蓝梦境树</span>
+                <span class="scene-name">粉蓝光环树</span>
                 <span class="scene-en">梦幻极光</span>
               </label>
               <label class="scene-option">
@@ -353,8 +361,8 @@
               <label class="scene-option">
                 <input type="radio" name="scene" value="winter-cabin">
                 <span class="scene-icon" aria-hidden="true">🏠</span>
-                <span class="scene-name">雪夜童话屋</span>
-                <span class="scene-en">暖灯炊烟</span>
+                <span class="scene-name">厚雪小屋</span>
+                <span class="scene-en">暖灯初雪</span>
               </label>
             </div>
           </fieldset>

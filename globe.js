@@ -488,7 +488,6 @@ export class SnowGlobeEngine {
     // 4. Shared Glowing Particle Material & Active Diorama Scene (pure 3D scene — Polaroid lives in greeting card)
     this.particleMaterial = createGlowParticleMaterial(this.pixelRatio);
     this.sceneHolder = new THREE.Group();
-    this.sceneHolder.scale.setScalar(1.05);
     this.globeRoot.add(this.sceneHolder);
     this.activeDiorama = null;
     this.setScene(this.currentSceneId);
@@ -563,7 +562,7 @@ export class SnowGlobeEngine {
   }
 
   _buildInternalSnowParticles() {
-    this.snowCount = 145;
+    this.snowCount = 160;
     this.snowCrystalTex = createSnowflakeCrystalTexture();
     this.snowMat = createSnowFlakeShaderMaterial(this.snowCrystalTex, this.pixelRatio);
 
@@ -579,16 +578,13 @@ export class SnowGlobeEngine {
     const c = new THREE.Color();
 
     for (let i = 0; i < this.snowCount; i++) {
-      // Place crystalline snowflakes along the outer perimeter shell so the center diorama reads razor-sharp
-      const u = Math.random();
-      const v = Math.random();
-      const theta = u * Math.PI * 2;
-      const phi = Math.acos(2 * v - 1);
-      const r = (0.62 + 0.38 * Math.sqrt(Math.random())) * maxR;
-
-      const x = r * Math.sin(phi) * Math.cos(theta);
-      const y = Math.max(-1.26, r * Math.cos(phi));
-      const z = r * Math.sin(phi) * Math.sin(theta);
+      // Spread snowflakes evenly through the dome volume above the snow floor
+      const y = -1.2 + Math.random() * 2.9;
+      const lim = Math.sqrt(Math.max(0.05, maxR * maxR - y * y)) * 0.95;
+      const a = Math.random() * Math.PI * 2;
+      const rr = Math.sqrt(Math.random()) * lim;
+      const x = Math.cos(a) * rr;
+      const z = Math.sin(a) * rr;
 
       const isGoldDust = i % 4 === 0;
       c.set(isGoldDust ? '#ffe49e' : '#ffffff');
@@ -607,10 +603,12 @@ export class SnowGlobeEngine {
       spins[i] = (Math.random() - 0.5) * 1.4;
       alphas[i] = 0.38 + Math.random() * 0.42;
 
+      const fall = 0.18 + Math.random() * 0.22; // terminal fall speed (units / s)
       this.snowData.push({
-        vx: (Math.random() - 0.5) * 0.008,
-        vy: -(0.006 + Math.random() * 0.012),
-        vz: (Math.random() - 0.5) * 0.008,
+        vx: 0,
+        vy: -fall,
+        vz: 0,
+        fall,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -675,19 +673,28 @@ export class SnowGlobeEngine {
   }
 
   shake() {
-    this.turbulence = 3.6;
     this.shakeTime = 0.65;
 
+    // A real snow globe: flakes get kicked up from the floor, swirl, then settle back down.
     const pos = this.snowGeo.attributes.position;
+    const maxR = this.GLOBE_RADIUS * 0.9;
     for (let i = 0; i < this.snowCount; i++) {
+      const d = this.snowData[i];
+      if (Math.random() < 0.55) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = Math.sqrt(Math.random()) * 1.5;
+        pos.setXYZ(i, Math.cos(a) * rr, -1.2 + Math.random() * 0.25, Math.sin(a) * rr);
+      }
       const x = pos.getX(i);
       const z = pos.getZ(i);
-      const angle = Math.atan2(z, x) + Math.PI * 0.45;
-      const speed = 0.045 + Math.random() * 0.065;
-      this.snowData[i].vx += Math.cos(angle) * speed + (Math.random() - 0.5) * 0.04;
-      this.snowData[i].vy += 0.03 + Math.random() * 0.055;
-      this.snowData[i].vz += Math.sin(angle) * speed + (Math.random() - 0.5) * 0.04;
+      const radial = Math.hypot(x, z) || 0.01;
+      const swirl = 0.6 + Math.random() * 0.9;
+      d.vx = (-z / radial) * swirl + (Math.random() - 0.5) * 0.5;
+      d.vz = (x / radial) * swirl + (Math.random() - 0.5) * 0.5;
+      d.vy = 1.6 + Math.random() * 1.8;
     }
+    pos.needsUpdate = true;
+    void maxR;
 
     if (this.motionPaused) {
       this._stepInternalSnow(0.08);
@@ -723,10 +730,6 @@ export class SnowGlobeEngine {
 
       this.targetRotY += dx * 0.011;
       this.targetRotX = Math.max(-0.34, Math.min(0.46, this.targetRotX + dy * 0.008));
-
-      if (Math.hypot(dx, dy) > 8) {
-        this.turbulence = Math.min(1.6, this.turbulence + 0.08);
-      }
     });
 
     const endDrag = () => {
@@ -822,57 +825,56 @@ export class SnowGlobeEngine {
 
   _stepInternalSnow(dt) {
     const pos = this.snowGeo.attributes.position;
-    const maxR = this.GLOBE_RADIUS * 0.91;
-    const stepScale = dt * 60;
-    this.turbulence = Math.max(0.24, this.turbulence * Math.pow(0.985, stepScale));
+    const maxR = this.GLOBE_RADIUS * 0.9;
+    const floor = -1.24;
+    // frame-rate independent relaxation factors
+    const relaxY = 1 - Math.pow(0.955, dt * 60); // vertical speed eases back to terminal fall
+    const dampXZ = Math.pow(0.965, dt * 60); // swirl slowly dies out
 
     for (let i = 0; i < this.snowCount; i++) {
       const d = this.snowData[i];
-      d.phase += 0.03 * stepScale;
+      d.phase += dt * 1.7;
 
       let x = pos.getX(i);
       let y = pos.getY(i);
       let z = pos.getZ(i);
 
-      // Swirling 3D spherical vortex when shaken
-      if (this.turbulence > 0.35) {
-        const radial = Math.hypot(x, z) || 0.01;
-        d.vx += (-z / radial) * 0.0022 * this.turbulence;
-        d.vz += (x / radial) * 0.0022 * this.turbulence;
-        d.vy += 0.0011 * this.turbulence;
-      }
+      d.vy += (-d.fall - d.vy) * relaxY;
+      d.vx *= dampXZ;
+      d.vz *= dampXZ;
 
-      // Air drag & gentle winter gravity
-      d.vx = d.vx * 0.962 + Math.sin(d.phase) * 0.0008;
-      d.vz = d.vz * 0.962 + Math.cos(d.phase * 0.85) * 0.0008;
-      d.vy = d.vy * 0.962 - 0.00045;
+      x += (d.vx + Math.sin(d.phase) * 0.06) * dt;
+      y += d.vy * dt;
+      z += (d.vz + Math.cos(d.phase * 0.8) * 0.06) * dt;
 
-      x += d.vx * stepScale;
-      y += d.vy * stepScale;
-      z += d.vz * stepScale;
-
-      // Recycle snowflakes softly from the top of the dome once they touch the snow floor
-      if (y < -1.3) {
-        const a = Math.random() * Math.PI * 2;
-        const rr = Math.sqrt(Math.random()) * maxR * 0.72;
-        x = Math.cos(a) * rr;
-        z = Math.sin(a) * rr;
-        y = Math.sqrt(Math.max(0.1, maxR * maxR - x * x - z * z)) * (0.72 + Math.random() * 0.24);
-        d.vx = (Math.random() - 0.5) * 0.008;
-        d.vy = -(0.005 + Math.random() * 0.01);
-        d.vz = (Math.random() - 0.5) * 0.008;
-      }
-
-      // Confine strictly inside the 3D crystal dome
+      // Stay inside the glass: slide along the wall instead of bouncing (no sticking at the top)
       const dist = Math.hypot(x, y, z);
       if (dist > maxR) {
-        const k = (maxR - 0.02) / dist;
-        x *= k;
-        y *= k;
-        z *= k;
-        d.vx *= -0.45;
-        d.vy *= -0.35;
-        d.vz *= -0.45;
+        const nx = x / dist;
+        const ny = y / dist;
+        const nz = z / dist;
+        x = nx * maxR;
+        y = ny * maxR;
+        z = nz * maxR;
+        const vr = d.vx * nx + d.vy * ny + d.vz * nz;
+        if (vr > 0) {
+          d.vx -= vr * nx;
+          d.vy -= vr * ny;
+          d.vz -= vr * nz;
+        }
+      }
+
+      // Settled on the snow floor → drift back in from the upper dome
+      if (y < floor) {
+        y = 0.4 + Math.random() * 1.3;
+        const lim = Math.sqrt(Math.max(0.05, maxR * maxR - y * y)) * 0.9;
+        const a = Math.random() * Math.PI * 2;
+        const rr = Math.sqrt(Math.random()) * lim;
+        x = Math.cos(a) * rr;
+        z = Math.sin(a) * rr;
+        d.vx = 0;
+        d.vz = 0;
+        d.vy = -d.fall;
       }
 
       pos.setXYZ(i, x, y, z);
@@ -912,8 +914,15 @@ export class SnowGlobeEngine {
     // Update luminous shaders & active particle diorama animation
     this.particleMaterial.uniforms.uTime.value = this.elapsedTime;
     this.snowMat.uniforms.uTime.value = this.elapsedTime;
-    if (this.activeDiorama && !this.motionPaused) {
-      this.activeDiorama.update(this.elapsedTime);
+    if (this.activeDiorama) {
+      if (!this.motionPaused) this.activeDiorama.update(this.elapsedTime);
+      // Silhouette-style scenes always present their best side to the viewer, with a gentle sway
+      if (this.activeDiorama.faceCamera) {
+        const swing = this.activeDiorama.swing ?? 0.14;
+        this.sceneHolder.rotation.y = -this.currentRotY + Math.sin(this.elapsedTime * 0.3) * swing;
+      } else {
+        this.sceneHolder.rotation.y = 0;
+      }
     }
 
     this.renderer.render(this.scene, this.camera);
