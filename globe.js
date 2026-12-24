@@ -407,25 +407,20 @@ export class SnowGlobeEngine {
     this._resizeObserver = new ResizeObserver(resizeGlobe);
     this._resizeObserver.observe(this.container);
 
-    // 3-Point Festive Lighting + Front Pedestal Fill for rich brass & velvet luster
-    this.ambientLight = new THREE.AmbientLight(0xe4eeff, 0.95);
+    // Balanced omnidirectional lighting so tilting the globe up/down NEVER causes darkening
+    this.ambientLight = new THREE.AmbientLight(0xf4f7ff, 1.45);
     this.scene.add(this.ambientLight);
 
-    this.warmKeyLight = new THREE.PointLight(0xffcf82, 4.2, 20);
-    this.warmKeyLight.position.set(-3.0, 3.4, 5.6);
+    this.hemiLight = new THREE.HemisphereLight(0xfff6e8, 0xdce8ff, 0.9);
+    this.scene.add(this.hemiLight);
+
+    this.warmKeyLight = new THREE.PointLight(0xffd89c, 2.2, 24);
+    this.warmKeyLight.position.set(-2.4, 2.8, 6.2);
     this.scene.add(this.warmKeyLight);
 
-    this.frontFillLight = new THREE.PointLight(0xffe9c2, 2.8, 16);
-    this.frontFillLight.position.set(0.6, -1.5, 5.4);
+    this.frontFillLight = new THREE.PointLight(0xfff0d4, 2.2, 24);
+    this.frontFillLight.position.set(1.8, -1.8, 6.4);
     this.scene.add(this.frontFillLight);
-
-    this.coolRimLight = new THREE.DirectionalLight(0xa4ceff, 1.5);
-    this.coolRimLight.position.set(4.5, 2.2, -3.5);
-    this.scene.add(this.coolRimLight);
-
-    this.innerCoreLight = new THREE.PointLight(0xffd78c, 2.2, 6);
-    this.innerCoreLight.position.set(0, 0.15, 0.5);
-    this.scene.add(this.innerCoreLight);
 
     // Master rotating Snow Globe assembly
     this.globeRoot = new THREE.Group();
@@ -434,18 +429,20 @@ export class SnowGlobeEngine {
 
     this.GLOBE_RADIUS = 2.28;
 
-    // 1. Subtle deep-sky back shell inside globe so bright particles pop cleanly
+    // 1. Subtle deep-sky back shell inside globe (depthWrite: false so it never darkens/clips particles)
     const backSkyGeo = new THREE.SphereGeometry(this.GLOBE_RADIUS * 0.992, 48, 48);
     this.backSkyMat = new THREE.MeshBasicMaterial({
       color: 0x0b1522,
       side: THREE.BackSide,
       transparent: true,
       opacity: 0.72,
+      depthWrite: false,
     });
     const backSky = new THREE.Mesh(backSkyGeo, this.backSkyMat);
+    backSky.renderOrder = -1;
     this.globeRoot.add(backSky);
 
-    // 2. Sculpted 3D Snowy Floor Mound inside the bottom of the dome
+    // 2. Sculpted 3D Snowy Floor Mound inside the bottom of the dome (self-luminous so tilt never darkens snow)
     const snowCapGeo = new THREE.SphereGeometry(
       this.GLOBE_RADIUS * 0.96,
       48,
@@ -456,13 +453,14 @@ export class SnowGlobeEngine {
       Math.PI * 0.33
     );
     const snowMat = new THREE.MeshStandardMaterial({
-      color: 0xeef6ff,
-      roughness: 0.58,
-      metalness: 0.08,
-      emissive: 0x162438,
-      emissiveIntensity: 0.38,
+      color: 0xf4f9ff,
+      roughness: 0.75,
+      metalness: 0.0,
+      emissive: 0xcfe2f7,
+      emissiveIntensity: 0.58,
     });
     const snowBowl = new THREE.Mesh(snowCapGeo, snowMat);
+    snowBowl.renderOrder = 1;
     this.globeRoot.add(snowBowl);
 
     // Gently domed top snow surface covering the snow bowl at y = -1.38
@@ -480,6 +478,7 @@ export class SnowGlobeEngine {
     snowDiskGeo.computeVertexNormals();
     const snowSurface = new THREE.Mesh(snowDiskGeo, snowMat);
     snowSurface.position.y = -1.42;
+    snowSurface.renderOrder = 1;
     this.globeRoot.add(snowSurface);
 
     // 3. Carved 3D Music-Box Pedestal Base (LatheGeometry)
@@ -488,6 +487,7 @@ export class SnowGlobeEngine {
     // 4. Shared Glowing Particle Material & Active Diorama Scene (pure 3D scene — Polaroid lives in greeting card)
     this.particleMaterial = createGlowParticleMaterial(this.pixelRatio);
     this.sceneHolder = new THREE.Group();
+    this.sceneHolder.renderOrder = 10;
     this.globeRoot.add(this.sceneHolder);
     this.activeDiorama = null;
     this.setScene(this.currentSceneId);
@@ -524,20 +524,22 @@ export class SnowGlobeEngine {
     ];
     const baseGeo = new THREE.LatheGeometry(profile, 64);
     this.pedestalBodyMat = new THREE.MeshStandardMaterial({
-      color: 0x4f171a,
-      roughness: 0.28,
-      metalness: 0.25,
+      color: 0x5c1d21,
+      emissive: 0x260b0d,
+      emissiveIntensity: 0.55,
+      roughness: 0.42,
+      metalness: 0.12,
     });
     const baseMesh = new THREE.Mesh(baseGeo, this.pedestalBodyMat);
     this.pedestalGroup.add(baseMesh);
 
-    // Brushed Brass Upper Collar & Lower Accent Ring
+    // Brushed Brass Upper Collar & Lower Accent Ring (low metalness + warm emissive so tilt never darkens brass)
     const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xecc777,
-      roughness: 0.24,
-      metalness: 0.85,
-      emissive: 0x2b1b05,
-      emissiveIntensity: 0.25,
+      color: 0xf2cf7e,
+      roughness: 0.35,
+      metalness: 0.25,
+      emissive: 0x997029,
+      emissiveIntensity: 0.55,
     });
     const upperCollar = new THREE.Mesh(new THREE.TorusGeometry(1.61, 0.075, 20, 64), goldMat);
     upperCollar.rotation.x = Math.PI / 2;
@@ -549,12 +551,16 @@ export class SnowGlobeEngine {
     lowerRing.position.y = -0.91;
     this.pedestalGroup.add(lowerRing);
 
-    // Curved Engraved Brass Nameplate mounted on the front face of the pedestal
+    // Curved Engraved Brass Nameplate mounted on the front face of the pedestal (unlit-bright via emissiveMap)
     const plaqueGeo = new THREE.CylinderGeometry(1.81, 1.9, 0.44, 36, 1, true, -0.58, 1.16);
+    const initialPlaqueTex = createPlaqueTexture('亲爱的你');
     this.plaqueMat = new THREE.MeshStandardMaterial({
-      map: createPlaqueTexture('亲爱的你'),
-      roughness: 0.28,
-      metalness: 0.65,
+      map: initialPlaqueTex,
+      emissiveMap: initialPlaqueTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.48,
+      roughness: 0.38,
+      metalness: 0.15,
     });
     const plaqueMesh = new THREE.Mesh(plaqueGeo, this.plaqueMat);
     plaqueMesh.position.y = -0.44;
@@ -648,7 +654,10 @@ export class SnowGlobeEngine {
   setTheme(themeId) {
     this.currentTheme = themeId;
     const cfg = THEME_3D_COLORS[themeId] || THEME_3D_COLORS.velvet;
-    if (this.pedestalBodyMat) this.pedestalBodyMat.color.setHex(cfg.base);
+    if (this.pedestalBodyMat) {
+      this.pedestalBodyMat.color.setHex(cfg.base);
+      this.pedestalBodyMat.emissive.setHex(cfg.base);
+    }
     if (this.backSkyMat) this.backSkyMat.color.setHex(cfg.sky);
     if (this.glassMat) {
       this.glassMat.uniforms.uTint.value.set(cfg.tint);
@@ -664,7 +673,9 @@ export class SnowGlobeEngine {
   setPlaqueName(name) {
     if (!this.plaqueMat) return;
     if (this.plaqueMat.map) this.plaqueMat.map.dispose();
-    this.plaqueMat.map = createPlaqueTexture(name);
+    const tex = createPlaqueTexture(name);
+    this.plaqueMat.map = tex;
+    this.plaqueMat.emissiveMap = tex;
     this.plaqueMat.needsUpdate = true;
 
     if (this.motionPaused) {

@@ -34,13 +34,13 @@ export function createGlowParticleMaterial(pixelRatio) {
         vec3 pos = position;
         pos.y += sin(uTime * aSpeed + aPhase) * aDrift;
 
-        // Keep particles consistently bright with only gentle sparkle shimmer
-        float tw = 1.0 - aTwinkle * 0.24 * (1.0 + sin(uTime * aSpeed * 1.7 + aPhase * 2.3));
+        // Keep particles uniformly bright regardless of tilt or rotation angle
+        float tw = 1.0 - aTwinkle * 0.14 * (1.0 + sin(uTime * aSpeed * 1.6 + aPhase * 2.3));
         vAlpha = tw;
 
         vec4 mv = modelViewMatrix * vec4(pos, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = aSize * uPixelRatio * (9.6 / max(-mv.z, 1.0));
+        gl_PointSize = aSize * uPixelRatio * 1.12;
       }
     `,
     fragmentShader: /* glsl */ `
