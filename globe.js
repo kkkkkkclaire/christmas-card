@@ -377,8 +377,8 @@ export class SnowGlobeEngine {
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 60);
-    this.camera.position.set(0, 0.45, 9.65);
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+    this.camera.position.set(0, 0.4, 9.15);
     this.camera.lookAt(0, -0.34, 0);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -485,20 +485,18 @@ export class SnowGlobeEngine {
     // 3. Carved 3D Music-Box Pedestal Base (LatheGeometry)
     this._buildPedestalBase();
 
-    // 4. Shared Glowing Particle Material & Active Diorama Scene
+    // 4. Shared Glowing Particle Material & Active Diorama Scene (pure 3D scene — Polaroid lives in greeting card)
     this.particleMaterial = createGlowParticleMaterial(this.pixelRatio);
     this.sceneHolder = new THREE.Group();
+    this.sceneHolder.scale.setScalar(1.05);
     this.globeRoot.add(this.sceneHolder);
     this.activeDiorama = null;
     this.setScene(this.currentSceneId);
 
-    // 5. 3D Floating Photo Locket Ornament (hidden until photo uploaded)
-    this._buildPhotoMedallion();
-
-    // 6. Crystalline Textured 3D Snowflakes inside the Glass Dome
+    // 5. Crystalline Textured 3D Snowflakes inside the Glass Dome
     this._buildInternalSnowParticles();
 
-    // 7. Outer Crystal Glass Dome (Fresnel + Dual Specular Glare Shader)
+    // 6. Outer Crystal Glass Dome (Fresnel + Dual Specular Glare Shader)
     const domeGeo = new THREE.SphereGeometry(this.GLOBE_RADIUS, 64, 64);
     this.glassMat = createGlassDomeMaterial();
     const domeMesh = new THREE.Mesh(domeGeo, this.glassMat);
@@ -564,45 +562,8 @@ export class SnowGlobeEngine {
     this.pedestalGroup.add(plaqueMesh);
   }
 
-  _buildPhotoMedallion() {
-    this.photoGroup = new THREE.Group();
-    this.photoGroup.visible = false;
-    // Float elegantly in front-right foreground inside the 3D globe so it harmonizes with the particle tree!
-    this.photoGroup.position.set(0.0, 0.05, 0.72);
-    this.globeRoot.add(this.photoGroup);
-
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: 0xf4d284,
-      roughness: 0.22,
-      metalness: 0.88,
-      emissive: 0x3b2608,
-      emissiveIntensity: 0.3,
-    });
-
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.048, 20, 48), frameMat);
-    this.photoGroup.add(ring);
-
-    // Hanging ornament cap
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.13, 16), frameMat);
-    cap.position.y = 0.7;
-    this.photoGroup.add(cap);
-
-    const bail = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 12, 24), frameMat);
-    bail.position.y = 0.8;
-    this.photoGroup.add(bail);
-
-    // Front & back circular photo faces
-    const diskGeo = new THREE.CircleGeometry(0.635, 48);
-    this.photoFaceMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      side: THREE.DoubleSide,
-    });
-    const disk = new THREE.Mesh(diskGeo, this.photoFaceMat);
-    this.photoGroup.add(disk);
-  }
-
   _buildInternalSnowParticles() {
-    this.snowCount = 210;
+    this.snowCount = 145;
     this.snowCrystalTex = createSnowflakeCrystalTexture();
     this.snowMat = createSnowFlakeShaderMaterial(this.snowCrystalTex, this.pixelRatio);
 
@@ -618,12 +579,12 @@ export class SnowGlobeEngine {
     const c = new THREE.Color();
 
     for (let i = 0; i < this.snowCount; i++) {
-      // Distribute flakes mostly in the outer crystal shell so the center particle scene stays crisp!
+      // Place crystalline snowflakes along the outer perimeter shell so the center diorama reads razor-sharp
       const u = Math.random();
       const v = Math.random();
       const theta = u * Math.PI * 2;
       const phi = Math.acos(2 * v - 1);
-      const r = (0.48 + 0.52 * Math.sqrt(Math.random())) * maxR;
+      const r = (0.62 + 0.38 * Math.sqrt(Math.random())) * maxR;
 
       const x = r * Math.sin(phi) * Math.cos(theta);
       const y = Math.max(-1.26, r * Math.cos(phi));
@@ -641,10 +602,10 @@ export class SnowGlobeEngine {
       colors[i * 3 + 2] = c.b;
 
       // Delicate, crisp crystalline ice-flake sizes
-      sizes[i] = isGoldDust ? 3.2 + Math.random() * 3.8 : 4.2 + Math.random() * 6.8;
+      sizes[i] = isGoldDust ? 2.8 + Math.random() * 3.2 : 3.6 + Math.random() * 5.8;
       angles[i] = Math.random() * Math.PI * 2;
       spins[i] = (Math.random() - 0.5) * 1.4;
-      alphas[i] = 0.42 + Math.random() * 0.44;
+      alphas[i] = 0.38 + Math.random() * 0.42;
 
       this.snowData.push({
         vx: (Math.random() - 0.5) * 0.008,
@@ -711,43 +672,6 @@ export class SnowGlobeEngine {
     if (this.motionPaused) {
       this._renderOneFrame(0);
     }
-  }
-
-  setPhoto(dataUrl, filterMode = 'warm') {
-    if (!dataUrl) {
-      this.photoGroup.visible = false;
-      this.sceneHolder.position.set(0, 0, 0);
-      this.sceneHolder.scale.setScalar(1);
-      if (this.motionPaused) this._renderOneFrame(0);
-      return;
-    }
-
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
-      const ctx = c.getContext('2d');
-      if (filterMode === 'warm') {
-        ctx.filter = 'sepia(0.16) saturate(1.18) contrast(1.04) brightness(1.04)';
-      } else if (filterMode === 'frost') {
-        ctx.filter = 'saturate(0.86) hue-rotate(8deg) contrast(1.06) brightness(1.06)';
-      }
-      ctx.drawImage(img, 0, 0, 256, 256);
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      if (this.photoFaceMat.map) this.photoFaceMat.map.dispose();
-      this.photoFaceMat.map = tex;
-      this.photoFaceMat.needsUpdate = true;
-      this.photoGroup.visible = true;
-
-      // Gently nudge particle diorama back slightly so the 3D photo medallion gleams in foreground
-      this.sceneHolder.position.set(0, 0, -0.35);
-      this.sceneHolder.scale.setScalar(0.92);
-      if (this.motionPaused) this._renderOneFrame(0);
-    };
-    img.src = dataUrl;
   }
 
   shake() {
@@ -992,11 +916,6 @@ export class SnowGlobeEngine {
       this.activeDiorama.update(this.elapsedTime);
     }
 
-    if (this.photoGroup.visible && !this.motionPaused) {
-      this.photoGroup.position.y = 0.05 + Math.sin(this.elapsedTime * 1.4) * 0.06;
-      this.photoGroup.rotation.y = Math.sin(this.elapsedTime * 0.7) * 0.22;
-    }
-
     this.renderer.render(this.scene, this.camera);
   }
 }
@@ -1108,19 +1027,56 @@ export async function exportKeepsakePoster(state, snowEngine) {
   ctx.strokeStyle = 'rgba(156, 116, 50, 0.3)';
   ctx.stroke();
 
-  // Message text
+  // Message text (leave room on right side if Polaroid photo is tucked in)
+  const hasPhoto = Boolean(state.photo);
+  const textMaxW = hasPhoto ? cw - 365 : cw - 124;
+
   ctx.textAlign = 'left';
   ctx.fillStyle = pal.ink;
   const msgFont = state.fontStyle === 'serif'
     ? '400 32px "Noto Serif SC", serif'
     : '400 40px "Ma Shan Zheng", "Kaiti SC", serif';
   ctx.font = msgFont;
-  const lines = wrapText(ctx, state.message || '', cw - 124);
+  const lines = wrapText(ctx, state.message || '', textMaxW);
   let y = cy + 180;
   const lineH = state.fontStyle === 'serif' ? 52 : 56;
   for (const line of lines.slice(0, 5)) {
     ctx.fillText(line, cx + 62, y);
     y += lineH;
+  }
+
+  // Optional Polaroid Photo tucked into the right side of the greeting card on the poster
+  if (hasPhoto) {
+    try {
+      const pImg = await loadImage(state.photo);
+      ctx.save();
+      ctx.translate(cx + cw - 165, cy + 295);
+      ctx.rotate(0.05);
+      ctx.shadowColor = 'rgba(40, 26, 18, 0.25)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = '#fffdf8';
+      roundRect(ctx, -112, -130, 224, 268, 6);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      ctx.save();
+      if (state.photoFilter === 'warm') {
+        ctx.filter = 'sepia(0.16) saturate(1.18) contrast(1.04) brightness(1.04)';
+      } else if (state.photoFilter === 'frost') {
+        ctx.filter = 'saturate(0.86) hue-rotate(8deg) contrast(1.06) brightness(1.06)';
+      }
+      ctx.drawImage(pImg, -98, -116, 196, 196);
+      ctx.restore();
+
+      ctx.fillStyle = '#4a3a2e';
+      ctx.textAlign = 'center';
+      ctx.font = '400 22px "Ma Shan Zheng", "Noto Serif SC", serif';
+      ctx.fillText((state.caption || '2026 圣诞留念').slice(0, 14), 0, 114);
+      ctx.restore();
+    } catch {
+      // ignore
+    }
   }
 
   // Signature + Wax Seal

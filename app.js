@@ -29,7 +29,6 @@ let currentMode = 'create'; // 'create' | 'view'
 let last3DScene = '';
 let last3DTheme = '';
 let last3DPlaque = '';
-let last3DPhotoKey = '';
 
 const musicBox = new ChristmasMusicBox();
 let snowEngine = null;
@@ -247,16 +246,11 @@ function renderAll() {
       last3DPlaque = safeTo;
       snowEngine.setPlaqueName(safeTo);
     }
-    const photoKey = `${state.photoFilter}|${state.photo}`;
-    if (last3DPhotoKey !== photoKey) {
-      last3DPhotoKey = photoKey;
-      snowEngine.setPhoto(state.photo, state.photoFilter);
-    }
   }
 
   syncQuickScenePills();
 
-  // Polaroid photo inside 3D greeting card
+  // Polaroid photo inside 3D greeting card (only in card, never inside snow globe)
   el.cardPhotoCaption.textContent = safeCaption;
   const filterClass = `photo-filter-${state.photoFilter}`;
   const hasPhoto = Boolean(state.photo);
@@ -265,7 +259,7 @@ function renderAll() {
   el.cardPhotoPlaceholder.hidden = hasPhoto;
   el.photoExtras.hidden = !hasPhoto;
   el.btnClearPhoto.hidden = !hasPhoto;
-  el.uploadTitle.textContent = hasPhoto ? '点击更换照片' : '点击上传合照或风景照';
+  el.uploadTitle.textContent = hasPhoto ? '点击更换拍立得照片' : '点击上传拍立得照片';
 
   if (hasPhoto) {
     el.cardPhotoImg.src = state.photo;
@@ -588,8 +582,10 @@ function bindEvents() {
       const dataUrl = await compressPhotoFile(file);
       state.photo = dataUrl;
       renderAll();
-      snowEngine?.shake();
-      showToast('📷 照片已装入 3D 水晶球挂件与拍立得相框');
+      switchStageTab('card');
+      el.popupCard.classList.add('is-open');
+      el.foldBtnLabel.textContent = '合上封面看看';
+      showToast('📷 拍立得照片已夹进立体贺卡内页');
     } catch {
       showToast('图片处理失败，请换一张试试');
     }
@@ -620,7 +616,7 @@ function bindEvents() {
   el.btnClearPhoto.addEventListener('click', () => {
     state.photo = '';
     renderAll();
-    showToast('已移除照片，恢复完整粒子雪景');
+    showToast('已移除贺卡拍立得照片');
   });
 
   // Form Submission -> Validate & Open Share Dialog
